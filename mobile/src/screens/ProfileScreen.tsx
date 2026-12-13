@@ -2060,7 +2060,7 @@ export default function ProfileScreen({
         visible={deleteModalVisible}
         transparent
         animationType="fade"
-        onRequestClose={() => !isDeletingAccount && setDeleteModalVisible(false)}
+        onRequestClose={() => { if (!isDeletingAccount) setDeleteModalVisible(false); }}
       >
         <KeyboardAvoidingView
           style={styles.modalOverlay}
