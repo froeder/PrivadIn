@@ -1,0 +1,54 @@
+# EAS CLI usa este arquivo NO LUGAR de todos os .gitignore do repositório.
+# Mantém as mesmas regras do .gitignore da raiz e do mobile/.gitignore,
+# exceto o google-services.json, que o build Android precisa (app.json -> googleServicesFile).
+
+# --- raiz (.gitignore) ---
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+node_modules
+dist
+dist-ssr
+*.local
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.env
+.env.local
+*fcm*.json
+fcm-key.json
+.claude/
+
+# --- mobile/.gitignore ---
+node_modules/
+.expo/
+web-build/
+expo-env.d.ts
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.pem
+*.mobileprovision
+.metro-health-check*
+.env*.local
+*.tsbuildinfo
+mobile/ios
+mobile/android
+mobile/credentials.json
+credentials.json
+
+# --- liberado para o build EAS ---
+!mobile/google-services.json
