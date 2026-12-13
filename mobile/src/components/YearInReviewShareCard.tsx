@@ -17,7 +17,7 @@ interface Props {
  */
 const YearInReviewShareCard = forwardRef<ViewInstance, Props>(({ stats }, ref) => {
   const items: Array<{ label: string; value: string }> = [
-    { label: "Cagadas", value: formatNumber(stats.totalLogs) },
+    { label: "Remuneradas", value: formatNumber(stats.totalLogs) },
     { label: "Minutos no trono", value: formatNumber(stats.totalMinutes) },
     { label: "Pago pela firma", value: formatCurrency(stats.totalEarned) },
     { label: "Maior sequência", value: `${stats.longestStreak} dia${stats.longestStreak === 1 ? "" : "s"}` },

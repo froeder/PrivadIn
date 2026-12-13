@@ -10,7 +10,7 @@ import { formatNumber } from "./format";
 
 export function generateYearInReviewText(stats: YearInReviewStats): string {
   let text = `🚽 *MINHA RETROSPECTIVA ${stats.year} NO PRIVADIN* 👑\n\n`;
-  text += `💩 ${formatNumber(stats.totalLogs)} cagadas registradas\n`;
+  text += `💩 ${formatNumber(stats.totalLogs)} remuneradas registradas\n`;
   text += `⏱️ ${formatNumber(stats.totalMinutes)} minutos no trono\n`;
   text += `💰 ${formatCurrency(stats.totalEarned)} pagos pela firma\n`;
   if (stats.longestStreak > 1) text += `🔥 Sequência de ${stats.longestStreak} dias seguidos\n`;

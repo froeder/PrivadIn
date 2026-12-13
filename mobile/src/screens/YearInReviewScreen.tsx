@@ -150,7 +150,7 @@ function buildSlides(stats: YearInReviewStats): Slide[] {
         <>
           <Text style={styles.emoji}>🫣</Text>
           <Kicker>Um ano tímido</Kicker>
-          <BigNumber value={formatNumber(stats.totalLogs)} unit={stats.totalLogs === 1 ? "cagada" : "cagadas"} />
+          <BigNumber value={formatNumber(stats.totalLogs)} unit={stats.totalLogs === 1 ? "remunerada" : "remuneradas"} />
           <Text style={styles.body}>
             {stats.totalLogs === 0
               ? `Nenhum registro em ${stats.year} ainda. Bora inaugurar o trono e voltar aqui no fim do ano?`
@@ -174,7 +174,7 @@ function buildSlides(stats: YearInReviewStats): Slide[] {
         <>
           <Text style={styles.emoji}>💩</Text>
           <Kicker>Em {stats.year} você registrou</Kicker>
-          <BigNumber value={formatNumber(stats.totalLogs)} unit="cagadas" />
+          <BigNumber value={formatNumber(stats.totalLogs)} unit="remuneradas" />
           <Text style={styles.body}>
             Foram {plural(stats.activeDays, "dia ativo", "dias ativos")} no trono.
             {stats.firstLogDate ? ` A primeira do ano foi em ${formatDay(stats.firstLogDate)}.` : ""}
@@ -398,7 +398,7 @@ export default function YearInReviewScreen({ visible, user, onClose, year }: Yea
               {stats.userName}
             </Text>
             <View style={styles.finalGrid}>
-              <StatPill label="cagadas" value={formatNumber(stats.totalLogs)} />
+              <StatPill label="remuneradas" value={formatNumber(stats.totalLogs)} />
               <StatPill label="minutos" value={formatNumber(stats.totalMinutes)} />
               <StatPill label="pago pela firma" value={formatCurrency(stats.totalEarned)} />
               <StatPill label="maior sequência" value={`${stats.longestStreak}d`} />
