@@ -46,6 +46,7 @@ import {
 import { formatWonEditions } from "../utils/editions";
 import { IS_DEV, FIRESTORE_DATABASE_ID } from "../services/firebase";
 import { exportUserDataCsv } from "../utils/exportData";
+import { Sparkles } from "lucide-react-native";
 import {
   getAppDisplayVersion,
   checkAndFetchUpdate,
@@ -62,6 +63,7 @@ interface ProfileScreenProps {
   onNavigateToPoopcoins?: () => void;
   onNavigateToAnalytics?: () => void;
   onNavigateToAdmin?: () => void;
+  onOpenYearInReview?: () => void;
 }
 
 const AVATAR_PRESETS = [
@@ -124,6 +126,7 @@ export default function ProfileScreen({
   onNavigateToPoopcoins,
   onNavigateToAnalytics,
   onNavigateToAdmin,
+  onOpenYearInReview,
 }: ProfileScreenProps) {
   // Navigation / Modal States
   const [publicProfileModalVisible, setPublicProfileModalVisible] = useState(false);
@@ -1765,6 +1768,22 @@ export default function ProfileScreen({
             <Text style={styles.gridLabel}>Por Hora</Text>
           </View>
         </View>
+
+        {onOpenYearInReview && (
+          <TouchableOpacity
+            style={[styles.analyticsButton, { borderColor: "rgba(234, 179, 8, 0.6)" }]}
+            onPress={onOpenYearInReview}
+            activeOpacity={0.7}
+          >
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <Sparkles size={16} color="#eab308" />
+              <Text style={{ color: "#f8fafc", fontSize: 12, fontWeight: "800" }}>
+                Ver Retrospectiva {new Date().getFullYear()}
+              </Text>
+            </View>
+            <Text style={{ color: "#eab308", fontSize: 14, fontWeight: "900" }}>›</Text>
+          </TouchableOpacity>
+        )}
 
         {onNavigateToAnalytics && (
           <TouchableOpacity
