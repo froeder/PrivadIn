@@ -21,6 +21,7 @@ import ProfileScreen from "./src/screens/ProfileScreen";
 import CuiterScreen from "./src/screens/CuiterScreen";
 import AnalyticsScreen from "./src/screens/AnalyticsScreen";
 import AdminScreen from "./src/screens/AdminScreen";
+import YearInReviewScreen from "./src/screens/YearInReviewScreen";
 import Shell from "./src/components/Shell";
 import ErrorBoundary from "./src/components/ErrorBoundary";
 import { listenAppSettings } from "./src/services/settingsService";
@@ -39,6 +40,7 @@ function MainApp() {
   const [loading, setLoading] = useState(true);
   const [currentTab, setCurrentTab] = useState<TabType>("timer");
   const [analyticsMode, setAnalyticsMode] = useState<"metrics" | "history">("metrics");
+  const [yearInReviewOpen, setYearInReviewOpen] = useState(false);
 
   const loadUserData = async (fbUser: any) => {
     if (!fbUser) {
@@ -161,6 +163,7 @@ function MainApp() {
                   setCurrentTab("analytics");
                 }}
                 onNavigateToRanking={() => setCurrentTab("ranking")}
+                onOpenYearInReview={() => setYearInReviewOpen(true)}
               />
             )}
             {currentTab === "cuiter" && (
@@ -208,6 +211,7 @@ function MainApp() {
                   setCurrentTab("analytics");
                 }}
                 onNavigateToAdmin={() => setCurrentTab("admin")}
+                onOpenYearInReview={() => setYearInReviewOpen(true)}
               />
             )}
             {currentTab === "admin" && (
@@ -220,6 +224,14 @@ function MainApp() {
           </ErrorBoundary>
         </Shell>
       )}
+
+      {firebaseUser && appUser ? (
+        <YearInReviewScreen
+          visible={yearInReviewOpen}
+          user={appUser}
+          onClose={() => setYearInReviewOpen(false)}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }

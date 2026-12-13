@@ -30,6 +30,7 @@ import PoopRewardModal from "../components/PoopRewardModal";
 import UserProfileModal from "../components/UserProfileModal";
 import UserAvatar from "../components/UserAvatar";
 import ConfettiEffect from "../components/ConfettiEffect";
+import { Sparkles } from "lucide-react-native";
 
 interface DashboardScreenProps {
   user: AppUser;
@@ -39,6 +40,7 @@ interface DashboardScreenProps {
   onNavigateToAnalytics?: () => void;
   onNavigateToHistory?: () => void;
   onNavigateToRanking?: () => void;
+  onOpenYearInReview?: () => void;
 }
 
 const ACTIVE_TIMER_STORAGE_KEY = "@privadin:active_timer";
@@ -51,6 +53,7 @@ export default function DashboardScreen({
   onNavigateToAnalytics,
   onNavigateToHistory,
   onNavigateToRanking,
+  onOpenYearInReview,
 }: DashboardScreenProps) {
   const [saving, setSaving] = useState(false);
   const [recentLogs, setRecentLogs] = useState<PoopLog[]>([]);
@@ -586,6 +589,30 @@ export default function DashboardScreen({
         onOpenTransfer={() => setTransferModalVisible(true)}
         onViewLedger={onNavigateToPoopcoins}
       />
+
+      {/* ✨ Retrospectiva do ano */}
+      {onOpenYearInReview && (
+        <TouchableOpacity
+          style={styles.yearReviewBanner}
+          onPress={onOpenYearInReview}
+          activeOpacity={0.85}
+          accessibilityRole="button"
+          accessibilityLabel={`Abrir retrospectiva ${new Date().getFullYear()}`}
+        >
+          <View style={styles.yearReviewIcon}>
+            <Sparkles size={22} color="#020617" />
+          </View>
+          <View style={styles.cuiterBannerContent}>
+            <Text style={styles.yearReviewTitle}>
+              Sua Retrospectiva {new Date().getFullYear()}
+            </Text>
+            <Text style={styles.yearReviewSubtitle}>
+              Recordes, sequências e o seu ano no trono em cards.
+            </Text>
+          </View>
+          <Text style={styles.cuiterBannerArrow}>→</Text>
+        </TouchableOpacity>
+      )}
 
       {/* Cuiter Shortcut Banner */}
       {onNavigateToCuiter && (
@@ -1367,6 +1394,37 @@ const styles = StyleSheet.create({
     color: "#94a3b8",
     fontStyle: "italic",
     lineHeight: 18,
+  },
+
+  // Year in review banner
+  yearReviewBanner: {
+    backgroundColor: "rgba(234, 179, 8, 0.12)",
+    borderWidth: 1,
+    borderColor: "rgba(234, 179, 8, 0.55)",
+    borderRadius: 16,
+    padding: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginBottom: 16,
+  },
+  yearReviewIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "#eab308",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  yearReviewTitle: {
+    color: "#eab308",
+    fontSize: 15,
+    fontWeight: "900",
+  },
+  yearReviewSubtitle: {
+    color: "#cbd5e1",
+    fontSize: 11,
+    marginTop: 2,
   },
 
   // Cuiter banner
