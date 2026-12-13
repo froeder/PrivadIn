@@ -198,7 +198,7 @@ function buildSlides(stats: YearInReviewStats): Slide[] {
           <BigNumber value={formatCurrency(stats.totalEarned)} />
           <Text style={styles.body}>
             São {formatNumber(Math.round(stats.totalMinutes / 60))} horas de expediente muito bem
-            aproveitadas. Cagada remunerada levada a sério.
+            aproveitadas. Remuneradas levadas a sério.
           </Text>
         </>
       ),

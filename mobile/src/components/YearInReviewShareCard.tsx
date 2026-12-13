@@ -54,7 +54,7 @@ const YearInReviewShareCard = forwardRef<ViewInstance, Props>(({ stats }, ref) =
         ))}
       </View>
 
-      <Text style={styles.footer}>Cagada remunerada levada a sério 💩</Text>
+      <Text style={styles.footer}>Remuneradas levadas a sério 💩</Text>
     </View>
   );
 });
