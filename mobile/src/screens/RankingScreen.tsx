@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
   TouchableOpacity,
   TextInput,
+  type ViewInstance,
 } from "react-native";
 import { AppUser } from "../types";
 import { getLeaderboard } from "../services/poopService";
@@ -54,7 +55,7 @@ export default function RankingScreen({
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const shareCardRef = useRef<View>(null);
+  const shareCardRef = useRef<ViewInstance>(null);
 
   // Profile and Tip Modal States
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
@@ -710,7 +711,7 @@ export default function RankingScreen({
               <Text style={styles.emptyEmoji}>🔍</Text>
               <Text style={styles.emptyText}>Nenhum colega encontrado com "{searchQuery}".</Text>
             </View>
-          ) : null
+          ) : undefined
         }
         renderItem={renderLeaderItem}
       />

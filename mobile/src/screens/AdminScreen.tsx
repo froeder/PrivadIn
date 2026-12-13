@@ -2967,7 +2967,7 @@ export default function AdminScreen({ user, onBack, onRefreshUser }: AdminScreen
         visible={resetModalVisible}
         transparent
         animationType="fade"
-        onRequestClose={() => !resetting && setResetModalVisible(false)}
+        onRequestClose={() => { if (!resetting) setResetModalVisible(false); }}
       >
         <KeyboardAvoidingView
           behavior={Platform.OS === "ios" ? "padding" : "height"}

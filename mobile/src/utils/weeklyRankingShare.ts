@@ -1,5 +1,5 @@
 import React from "react";
-import { Share, Platform, Alert, View } from "react-native";
+import { Share, Platform, Alert, type ViewInstance } from "react-native";
 import { AppUser } from "../types";
 import { toRoman } from "./roman";
 import { SHARE_CARD_WIDTH, getShareCardHeight } from "../components/RankingShareCard";
@@ -103,7 +103,7 @@ export async function shareWeeklyRanking(options: ShareWeeklyRankingOptions): Pr
  * no build instalado ou a captura falhar, cai para o compartilhamento em texto.
  */
 export async function shareWeeklyRankingImage(
-  cardRef: React.RefObject<View | null>,
+  cardRef: React.RefObject<ViewInstance | null>,
   options: ShareWeeklyRankingOptions
 ): Promise<boolean> {
   if (Platform.OS !== "web" && cardRef.current && options.users.length > 0) {

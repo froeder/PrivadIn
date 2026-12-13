@@ -43,7 +43,9 @@
         {
           "color": "#eab308"
         }
-      ]
+      ],
+      "expo-splash-screen",
+      "expo-status-bar"
     ],
     "extra": {
       "eas": {

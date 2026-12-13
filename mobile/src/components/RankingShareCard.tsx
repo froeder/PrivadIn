@@ -1,5 +1,5 @@
 import React, { forwardRef } from "react";
-import { View, Text, StyleSheet } from "react-native";
+import { View, Text, StyleSheet, type ViewInstance } from "react-native";
 import { AppUser } from "../types";
 import { toRoman } from "../utils/roman";
 
@@ -32,7 +32,7 @@ interface Props {
  * Cartão visual do ranking semanal (mesmo layout da imagem gerada no PWA).
  * É renderizado fora da tela e capturado como PNG via react-native-view-shot.
  */
-const RankingShareCard = forwardRef<View, Props>(({ users, edition, currentUserId }, ref) => {
+const RankingShareCard = forwardRef<ViewInstance, Props>(({ users, edition, currentUserId }, ref) => {
   const top = users.slice(0, SHARE_RANKING_LIMIT);
   const height = getShareCardHeight(users.length);
 

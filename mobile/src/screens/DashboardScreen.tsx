@@ -7,6 +7,7 @@ import {
   Alert,
   ScrollView,
   ActivityIndicator,
+  type ViewInstance,
 } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { AppUser, PoopLog, AppSettings } from "../types";
@@ -65,7 +66,7 @@ export default function DashboardScreen({
   const [selectedProfileUserId, setSelectedProfileUserId] = useState<string | null>(null);
   const [profileModalVisible, setProfileModalVisible] = useState(false);
   const [sharingRanking, setSharingRanking] = useState(false);
-  const shareCardRef = useRef<View>(null);
+  const shareCardRef = useRef<ViewInstance>(null);
 
   // Antifraud Cooldown State
   const [cooldownRemaining, setCooldownRemaining] = useState(0);
