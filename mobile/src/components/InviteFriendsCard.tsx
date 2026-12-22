@@ -16,6 +16,8 @@ import {
   syncReferral,
 } from "../services/referralService";
 
+const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.froeder.privadin";
+
 export default function InviteFriendsCard() {
   const [status, setStatus] = useState<ReferralStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -42,7 +44,7 @@ export default function InviteFriendsCard() {
   const handleShare = async () => {
     if (!status) return;
     await Share.share({
-      message: `Vem competir comigo no PrivadIn! 🚽 Crie sua conta com o meu código ${status.code} e ganhe ${status.bonus} PoopCoins.`,
+      message: `Vem competir comigo no PrivadIn! 🚽 Crie sua conta com o meu código ${status.code} e ganhe ${status.bonus} PoopCoins.\n\nBaixe o app: ${PLAY_STORE_URL}`,
     });
   };
 
