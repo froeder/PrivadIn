@@ -86,12 +86,6 @@ export default function PoopcoinWalletCard({
         <Text style={styles.balanceUnit}>POOPCOINS (PC)</Text>
       </View>
 
-      {(user.poopcoinLockedBalance ?? 0) > 0 && (
-        <Text style={styles.lockedInfo}>
-          🔒 {formatPoopcoins(user.poopcoinLockedBalance)} PC de convite: use no Cuiter ou na Loja
-        </Text>
-      )}
-
       {/* User UID code block */}
       <View style={styles.uidContainer}>
         <Text style={styles.uidLabel}>Seu ID para receber:</Text>
@@ -187,11 +181,6 @@ const styles = StyleSheet.create({
     color: "#eab308",
     letterSpacing: 1.2,
     marginTop: 2,
-  },
-  lockedInfo: {
-    color: "#94a3b8",
-    fontSize: 11,
-    fontWeight: "600",
   },
   uidContainer: {
     backgroundColor: "#1e293b",

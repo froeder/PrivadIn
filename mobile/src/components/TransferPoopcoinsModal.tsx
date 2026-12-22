@@ -17,7 +17,6 @@ import {
   formatPoopcoins,
   getActiveUsers,
   transferPoopcoins,
-  getTransferablePoopcoins,
 } from "../services/poopcoinService";
 
 interface TransferPoopcoinsModalProps {
@@ -45,7 +44,7 @@ export default function TransferPoopcoinsModal({
   const [submitting, setSubmitting] = useState(false);
   const [manualMode, setManualMode] = useState(false);
 
-  const balance = getTransferablePoopcoins(currentUser);
+  const balance = Number(currentUser.poopcoinBalance ?? 0);
 
   useEffect(() => {
     if (visible) {
@@ -171,7 +170,7 @@ export default function TransferPoopcoinsModal({
             <View>
               <Text style={styles.modalTitle}>💸 Transferir Poopcoins</Text>
               <Text style={styles.modalSubtitle}>
-                Disponível para transferir:{" "}
+                Seu saldo disponível:{" "}
                 <Text style={styles.modalBalanceHighlight}>
                   {formatPoopcoins(balance)} PC
                 </Text>

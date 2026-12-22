@@ -7,39 +7,11 @@
  * o Admin SDK desta função ignora as regras do Firestore).
  */
 const { onDocumentCreated } = require("firebase-functions/v2/firestore");
-const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const logger = require("firebase-functions/logger");
 const { initializeApp } = require("firebase-admin/app");
-const { getAuth } = require("firebase-admin/auth");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
-const { processReferral, ReferralError } = require("./referral");
 
 initializeApp();
-
-// Convites: callable única para os dois bancos (dev e produção)
-exports.referral = onCall({ region: "us-central1", maxInstances: 5 }, async (request) => {
-  if (!request.auth) {
-    throw new HttpsError("unauthenticated", "Faça login para usar os convites.");
-  }
-  const { database, code } = request.data || {};
-  if (database !== "(default)" && database !== "dev-privadin") {
-    throw new HttpsError("invalid-argument", "Banco de dados inválido.");
-  }
-
-  const db = getFirestore(database === "(default)" ? undefined : database);
-  // Lê direto do Auth: o token do cliente pode estar desatualizado
-  const authUser = await getAuth().getUser(request.auth.uid);
-
-  try {
-    return await processReferral(db, authUser, code);
-  } catch (err) {
-    if (err instanceof ReferralError) {
-      throw new HttpsError("failed-precondition", err.message);
-    }
-    logger.error("Falha no convite", err);
-    throw new HttpsError("internal", "Não foi possível processar o convite.");
-  }
-});
 
 const EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send";
 const CHUNK_SIZE = 100;

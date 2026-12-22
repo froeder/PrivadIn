@@ -218,7 +218,7 @@ function entriesDelta(entries: PoopcoinTransactionEntry[]) {
 }
 
 function reversalSupplyEffect(original: Omit<PoopcoinTransaction, "id">): PoopcoinSupplyEffect | undefined {
-  if (original.type === "mint_log" || original.type === "legacy_mint" || original.type === "referral_bonus") {
+  if (original.type === "mint_log" || original.type === "legacy_mint") {
     return {
       mintedDelta: -original.amount,
       circulatingDelta: -original.amount,
@@ -368,9 +368,6 @@ export async function transferPoopcoins(
     if (currentBalance < amount) {
       throw new Error("Saldo insuficiente para transferir essa quantidade.");
     }
-    if (currentBalance - Number(senderData.poopcoinLockedBalance ?? 0) < amount) {
-      throw new Error("PoopCoins de convite nao podem ser transferidas: use no Cuiter.");
-    }
 
     await appendPoopcoinTransaction(transaction, {
       type: "transfer",
@@ -512,7 +509,6 @@ export async function reversePoopcoinTransaction(
     inverseEntries.forEach((entry) => {
       transaction.update(doc(db, "users", entry.userId), {
         poopcoinBalance: increment(entry.delta),
-        ...(original.lockedAmount ? { poopcoinLockedBalance: increment(-original.lockedAmount) } : {}),
       });
     });
     transaction.update(originalRef, {
