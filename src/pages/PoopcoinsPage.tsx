@@ -23,6 +23,7 @@ function transactionTypeLabel(type: PoopcoinTransaction["type"]) {
     cuiter_spend: "Cuiter",
     admin_adjustment: "Ajuste admin",
     reversal: "Reversao",
+    referral_bonus: "Convite",
   };
   return labels[type] ?? type;
 }

@@ -25,6 +25,7 @@ import {
   GENESIS_HASH,
   poopcoinChainHeadRef,
   formatPoopcoins,
+  lockedSpendUpdate,
 } from "./poopcoinService";
 
 export const CUITER_MAX_CHARS = 80;
@@ -234,6 +235,7 @@ export async function createCuiterPost(
     // 3. Atualiza o saldo do usuário
     transaction.update(userRef, {
       poopcoinBalance: increment(-cuiterPostCost),
+      ...lockedSpendUpdate(userData, cuiterPostCost),
     });
 
     // 4. Cria o post
@@ -526,6 +528,7 @@ export async function createCuiterComment(
     // 3. Debita o saldo do usuário
     transaction.update(userRef, {
       poopcoinBalance: increment(-cuiterPostCost),
+      ...lockedSpendUpdate(userData, cuiterPostCost),
     });
 
     // 4. Cria a resposta e incrementa o contador do post

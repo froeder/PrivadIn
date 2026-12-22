@@ -294,6 +294,14 @@ export default function PoopcoinsScreen({
           : `${toName} minerou no trono`;
         break;
 
+      case "referral_bonus":
+        icon = "🎁";
+        typeLabel = "Bônus de Convite";
+        deltaSign = "+";
+        isPositive = true;
+        description = isMine ? tx.reason || "Bônus de convite" : `${toName} ganhou um bônus de convite`;
+        break;
+
       case "transfer":
         icon = "💸";
         if (isSender) {

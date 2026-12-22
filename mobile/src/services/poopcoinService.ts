@@ -48,6 +48,25 @@ export function normalizePoopcoinAmount(value: number): number {
   return Math.max(0, Math.min(MAX_TRANSFER_AMOUNT, Math.trunc(value)));
 }
 
+export function getTransferablePoopcoins(user?: Partial<AppUser> | null): number {
+  const balance = Number(user?.poopcoinBalance ?? 0);
+  const locked = Number(user?.poopcoinLockedBalance ?? 0);
+  return Math.max(0, balance - locked);
+}
+
+/**
+ * Gastos consomem primeiro as moedas bloqueadas. O resultado precisa bater
+ * exatamente com lockedAfterSpend() das regras do Firestore.
+ */
+export function lockedSpendUpdate(userData: Partial<AppUser>, amount: number) {
+  const locked = Number(userData.poopcoinLockedBalance ?? 0);
+  if (locked <= 0) return {};
+  const newBalance = Number(userData.poopcoinBalance ?? 0) - amount;
+  return {
+    poopcoinLockedBalance: Math.max(0, Math.min(locked - amount, newBalance)),
+  };
+}
+
 export function normalizePoopcoinReason(value: string): string {
   return value.trim().slice(0, MAX_REASON_LENGTH);
 }
@@ -259,6 +278,12 @@ export async function transferPoopcoins(
         `Saldo insuficiente. Seu saldo atual é de ${formatPoopcoins(currentBalance)} Poopcoins.`
       );
     }
+    const transferable = getTransferablePoopcoins(senderData);
+    if (transferable < amount) {
+      throw new Error(
+        `Você pode transferir até ${formatPoopcoins(transferable)} Poopcoins. O bônus de convite só pode ser gasto no Cuiter ou na Loja.`
+      );
+    }
 
     const previousHash = String(headSnapshot.data()?.lastHash ?? GENESIS_HASH);
     const previousSequence = Number(headSnapshot.data()?.lastSequence ?? 0);
@@ -391,6 +416,7 @@ export async function spendPoopcoins(
 
     transaction.update(userRef, {
       poopcoinBalance: increment(-normalizedAmount),
+      ...lockedSpendUpdate(userData, normalizedAmount),
     });
   });
 
@@ -963,6 +989,7 @@ export async function buyShopItem(
     );
     const userUpdates: any = {
       poopcoinBalance: increment(-livePrice),
+      ...lockedSpendUpdate(userData, livePrice),
       unlockedItems: updatedUnlocked,
     };
     if (effectiveItem.category === "title" && !userData.equippedTitle) {
@@ -1192,7 +1219,7 @@ function entriesDelta(entries: PoopcoinTransactionEntry[]): number {
 }
 
 function reversalSupplyEffect(original: any): PoopcoinSupplyEffect | undefined {
-  if (original.type === "mint_log" || original.type === "legacy_mint") {
+  if (original.type === "mint_log" || original.type === "legacy_mint" || original.type === "referral_bonus") {
     return {
       mintedDelta: -original.amount,
       circulatingDelta: -original.amount,
@@ -1428,6 +1455,7 @@ export async function reversePoopcoinTransaction(
     inverseEntries.forEach((entry) => {
       transaction.update(doc(db, "users", entry.userId), {
         poopcoinBalance: increment(entry.delta),
+        ...(original.lockedAmount ? { poopcoinLockedBalance: increment(-original.lockedAmount) } : {}),
       });
     });
     transaction.update(originalRef, {

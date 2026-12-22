@@ -33,6 +33,7 @@ import PoopcoinWalletCard from "../components/PoopcoinWalletCard";
 import TransferPoopcoinsModal from "../components/TransferPoopcoinsModal";
 import UserProfileModal from "../components/UserProfileModal";
 import UserAvatar from "../components/UserAvatar";
+import InviteFriendsCard from "../components/InviteFriendsCard";
 import ChangePasswordModal from "../components/ChangePasswordModal";
 import AvatarCropper from "../components/AvatarCropper";
 import { TrophiesGallery } from "../components/TrophiesGallery";
@@ -2017,6 +2018,8 @@ export default function ProfileScreen({
         onOpenTransfer={() => setTransferModalVisible(true)}
         onViewLedger={onNavigateToPoopcoins}
       />
+
+      <InviteFriendsCard />
 
       {/* App Info & Logout */}
       <View style={styles.footerSection}>
