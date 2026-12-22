@@ -18,7 +18,7 @@ import {
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage";
 import { db, app } from "./firebase";
 import { AppUser, PoopLog, WorkSchedule, BonusTimeRange, PoopLocation } from "../types";
-import { mintPoopcoinsForLog } from "./poopcoinService";
+import { mintPoopcoinsForLog, getTransferablePoopcoins } from "./poopcoinService";
 import {
   minutesOfDay,
   isBetweenMinutes,
@@ -418,12 +418,16 @@ export async function deleteUserPoopLog(user: AppUser, log: PoopLog): Promise<vo
   if (log.userId !== user.uid) throw new Error("Você só pode excluir seus próprios registros.");
 
   const pointsToRemove = typeof log.points === "number" ? log.points : 2000;
-  const poopcoinsToRemove =
+  const earnedPoopcoins =
     typeof log.poopcoinsEarned === "number"
       ? log.poopcoinsEarned
       : log.poopcoinTransactionHash
       ? 1
       : 0;
+  // Quem tem bônus de convite não pode descer abaixo da parte bloqueada
+  const poopcoinsToRemove = user.poopcoinLockedBalance
+    ? Math.min(earnedPoopcoins, getTransferablePoopcoins(user))
+    : earnedPoopcoins;
 
   const logRef = doc(db, "poop_logs", log.id);
   const userRef = doc(db, "users", user.uid);

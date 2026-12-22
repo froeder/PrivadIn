@@ -260,6 +260,56 @@ service cloud.firestore {
         );
     }
 
+    // ----------------------------------------
+    // POOPCOINS BLOQUEADAS (bônus de convite, não transferíveis)
+    // poopcoinLockedBalance só é creditado pela Cloud Function "referral".
+    // ----------------------------------------
+    function smaller(a, b) {
+      return a < b ? a : b;
+    }
+
+    function notNegative(a) {
+      return a > 0 ? a : 0;
+    }
+
+    function lockedAfterSpend(oldLocked, newBalance, amount) {
+      return smaller(notNegative(oldLocked - amount), notNegative(newBalance));
+    }
+
+    // O bloqueado só diminui junto de um gasto (Cuiter/Loja) gravado no mesmo batch
+    function isLockedSpend(txPath, oldLocked, newLocked, oldBalance, newBalance) {
+      return !exists(txPath)
+        && getAfter(txPath).data.type == "cuiter_spend"
+        && getAfter(txPath).data.fromUserId == request.auth.uid
+        && getAfter(txPath).data.amount == oldBalance - newBalance
+        && newLocked == lockedAfterSpend(oldLocked, newBalance, oldBalance - newBalance);
+    }
+
+    function lockedRulesHold(oldLocked, newLocked, oldBalance, newBalance) {
+      return newLocked == oldLocked
+        // Saldo pode subir livremente; ao descer, nunca invade a parte bloqueada
+        ? (oldLocked == 0 || newBalance >= oldBalance || newBalance >= newLocked)
+        : newLocked < oldLocked && isLockedSpend(
+            /databases/$(database)/documents/poopcoin_transactions/$(getAfter(/databases/$(database)/documents/poopcoin_chain/head).data.lastHash),
+            oldLocked, newLocked, oldBalance, newBalance
+          );
+    }
+
+    function lockedPoopcoinsRespected() {
+      return lockedRulesHold(
+        resource.data.get("poopcoinLockedBalance", 0),
+        request.resource.data.get("poopcoinLockedBalance", 0),
+        resource.data.get("poopcoinBalance", 0),
+        request.resource.data.get("poopcoinBalance", 0)
+      );
+    }
+
+    // Perfil novo nasce zerado (impede "lavar" bônus apagando e recriando o perfil)
+    function startsWithoutPoopcoins() {
+      return request.resource.data.get("poopcoinBalance", 0) == 0
+        && !("poopcoinLockedBalance" in request.resource.data);
+    }
+
 
     // ----------------------------------------
     // REGRAS POR COLEÇÃO
@@ -269,9 +319,13 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if signedIn();
       // Permite criar se for o dono
-      allow create: if isOwner(userId) && (isPlayerRoleOnCreate() || isAdmin());
+      allow create: if isOwner(userId) && ((isPlayerRoleOnCreate() && startsWithoutPoopcoins()) || isAdmin());
       // Admin edita tudo. Dono edita o que quiser, desde que não trapaceie os pontos/status
-      allow update: if (isOwner(userId) && ownerKeepsProtectedUserFields()) || isAdmin() || canUpdatePoopcoinBalance(userId) || canClaimOwnedGroup(userId) || canReleaseOwnedGroup(userId);
+      allow update: if isAdmin()
+        || (lockedPoopcoinsRespected() && (
+          (isOwner(userId) && ownerKeepsProtectedUserFields()) || canUpdatePoopcoinBalance(userId)
+        ))
+        || canClaimOwnedGroup(userId) || canReleaseOwnedGroup(userId);
       allow delete: if isOwner(userId) || isAdmin();
     }
 
