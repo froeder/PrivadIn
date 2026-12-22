@@ -23,7 +23,6 @@ import AnalyticsScreen from "./src/screens/AnalyticsScreen";
 import AdminScreen from "./src/screens/AdminScreen";
 import YearInReviewScreen from "./src/screens/YearInReviewScreen";
 import Shell from "./src/components/Shell";
-import { syncReferral } from "./src/services/referralService";
 import ErrorBoundary from "./src/components/ErrorBoundary";
 import { listenAppSettings } from "./src/services/settingsService";
 import { ThemeProvider } from "./src/contexts/ThemeContext";
@@ -111,14 +110,6 @@ function MainApp() {
   useEffect(() => {
     if (pushUid) {
       registerForPushNotifications(pushUid);
-    }
-  }, [pushUid]);
-
-  // Paga o convite pendente depois que o convidado confirma o e-mail
-  useEffect(() => {
-    const createdAt = Date.parse(firebaseUser?.metadata?.creationTime ?? "");
-    if (Date.now() - createdAt < 30 * 24 * 60 * 60 * 1000) {
-      syncReferral().catch((error) => console.warn("Convite:", error?.message));
     }
   }, [pushUid]);
 

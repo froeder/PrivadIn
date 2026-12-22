@@ -23,8 +23,6 @@ export interface AppUser {
   salary?: number;
   hourlyRate?: number;
   poopcoinBalance?: number;
-  /** Parte do saldo vinda de convite: só pode ser gasta no Cuiter/Loja */
-  poopcoinLockedBalance?: number;
   bathroomDurationMinutes?: number;
   termsAccepted?: boolean;
   acceptedTermsVersion?: number;
@@ -141,8 +139,7 @@ export type PoopcoinTransactionType =
   | "transfer"
   | "cuiter_spend"
   | "admin_adjustment"
-  | "reversal"
-  | "referral_bonus";
+  | "reversal";
 
 export type PoopcoinTransactionStatus = "active" | "reversed";
 
@@ -160,7 +157,6 @@ export interface PoopcoinTransaction {
   type: PoopcoinTransactionType;
   entries: PoopcoinTransactionEntry[];
   affectedUserIds: string[];
-  lockedAmount?: number;
   fromUserId?: string | null;
   toUserId?: string | null;
   amount: number;
