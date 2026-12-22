@@ -6,6 +6,7 @@ import {
   TextInput,
   TouchableOpacity,
   ActivityIndicator,
+  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -31,6 +32,7 @@ import {
   acceptTerms,
   signOutUser,
 } from "../services/authService";
+import { redeemInviteOnSignup } from "../services/referralService";
 import { AppSettings, AppUser } from "../types";
 import LoginPasswordModal from "../components/LoginPasswordModal";
 import TermsModal from "../components/TermsModal";
@@ -55,6 +57,7 @@ export default function LoginScreen({ onSuccess }: LoginScreenProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [groupCode, setGroupCode] = useState("");
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [inviteCode, setInviteCode] = useState("");
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -142,6 +145,10 @@ export default function LoginScreen({ onSuccess }: LoginScreenProps) {
           appSettings?.termsOfUseVersion ?? 1
         );
         resultUser = profile;
+        // Sem await: a tela de login desmonta assim que a conta é criada
+        if (inviteCode) {
+          redeemInviteOnSignup(inviteCode).then((message) => Alert.alert("Convite", message));
+        }
       } else {
         const { profile } = await loginWithEmail(
           trimmedEmail,
@@ -399,6 +406,28 @@ export default function LoginScreen({ onSuccess }: LoginScreenProps) {
             </View>
             <Text style={styles.groupHint}>{t.groupCodeHint}</Text>
           </View>
+
+          {/* Invite Code (Optional) */}
+          {isRegister && (
+            <View style={styles.inputGroup}>
+              <View style={styles.labelRow}>
+                <Text style={styles.label}>{t.labelInviteCode}</Text>
+                <Text style={styles.optionalBadge}>{t.badgeOptional}</Text>
+              </View>
+              <View style={styles.inputContainer}>
+                <Sparkles size={18} color="#eab308" style={styles.inputIcon} />
+                <TextInput
+                  style={[styles.input, styles.monoInput]}
+                  value={inviteCode}
+                  onChangeText={(text) => setInviteCode(text.trim().toUpperCase())}
+                  autoCapitalize="characters"
+                  autoCorrect={false}
+                  maxLength={8}
+                />
+              </View>
+              <Text style={styles.groupHint}>{t.inviteCodeHint}</Text>
+            </View>
+          )}
 
           {/* Terms of use checkbox during registration */}
           {isRegister && (

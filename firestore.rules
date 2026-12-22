@@ -162,7 +162,7 @@ service cloud.firestore {
           "affectedUserIds", "fromUserId", "toUserId", "amount", "createdBy",
           "createdByRole", "status", "reversesTransactionHash",
           "reversedByTransactionHash", "linkedLogId", "linkedPostId", "reason",
-          "nonce"
+          "nonce", "lockedAmount"
         ])
         && validPoopcoinHash(request.resource.data.hash)
         && validPoopcoinHash(request.resource.data.previousHash)
@@ -171,7 +171,7 @@ service cloud.firestore {
         && request.resource.data.createdAt is timestamp
         && request.resource.data.type in [
           "mint_log", "legacy_mint", "transfer", "cuiter_spend",
-          "admin_adjustment", "reversal"
+          "admin_adjustment", "reversal", "referral_bonus"
         ]
         && validPoopcoinEntries(request.resource.data.entries)
         && request.resource.data.affectedUserIds is list
@@ -260,6 +260,120 @@ service cloud.firestore {
         );
     }
 
+    // ----------------------------------------
+    // POOPCOINS BLOQUEADAS (bônus de convite, não transferíveis)
+    // poopcoinLockedBalance só sobe no pagamento de um convite (seção CONVITES).
+    // ----------------------------------------
+    function smaller(a, b) {
+      return a < b ? a : b;
+    }
+
+    function notNegative(a) {
+      return a > 0 ? a : 0;
+    }
+
+    function lockedAfterSpend(oldLocked, newBalance, amount) {
+      return smaller(notNegative(oldLocked - amount), notNegative(newBalance));
+    }
+
+    // O bloqueado só diminui junto de um gasto (Cuiter/Loja) gravado no mesmo batch
+    function isLockedSpend(txPath, oldLocked, newLocked, oldBalance, newBalance) {
+      return !exists(txPath)
+        && getAfter(txPath).data.type == "cuiter_spend"
+        && getAfter(txPath).data.fromUserId == request.auth.uid
+        && getAfter(txPath).data.amount == oldBalance - newBalance
+        && newLocked == lockedAfterSpend(oldLocked, newBalance, oldBalance - newBalance);
+    }
+
+    function lockedRulesHold(oldLocked, newLocked, oldBalance, newBalance) {
+      return newLocked == oldLocked
+        // Saldo pode subir livremente; ao descer, nunca invade a parte bloqueada
+        ? (oldLocked == 0 || newBalance >= oldBalance || newBalance >= newLocked)
+        : newLocked > oldLocked
+          ? isWelcomeBonus(oldLocked, newLocked, oldBalance, newBalance)
+          : isLockedSpend(
+            /databases/$(database)/documents/poopcoin_transactions/$(getAfter(/databases/$(database)/documents/poopcoin_chain/head).data.lastHash),
+            oldLocked, newLocked, oldBalance, newBalance
+          );
+    }
+
+    function lockedPoopcoinsRespected() {
+      return lockedRulesHold(
+        resource.data.get("poopcoinLockedBalance", 0),
+        request.resource.data.get("poopcoinLockedBalance", 0),
+        resource.data.get("poopcoinBalance", 0),
+        request.resource.data.get("poopcoinBalance", 0)
+      );
+    }
+
+    // Perfil novo nasce zerado (impede "lavar" bônus apagando e recriando o perfil)
+    // e com a data do servidor (o prazo do convite depende dela)
+    function startsWithoutPoopcoins() {
+      return request.resource.data.get("poopcoinBalance", 0) == 0
+        && !("poopcoinLockedBalance" in request.resource.data)
+        && (!("createdAt" in request.resource.data) || request.resource.data.createdAt == request.time);
+    }
+
+    // ----------------------------------------
+    // CONVITES (sem Cloud Function: tudo é conferido aqui, no mesmo batch)
+    // ----------------------------------------
+    function dbDoc(collectionName, id) {
+      return /databases/$(database)/documents/$(collectionName)/$(id);
+    }
+
+    // Mesma caixa de entrada = mesma chave (ignora "+algo" e os pontos do Gmail)
+    function emailKey(email) {
+      let parts = email.lower().split("@");
+      let domain = parts[1] == "googlemail.com" ? "gmail.com" : parts[1];
+      let local = parts[0].split("[+]")[0];
+      return (domain == "gmail.com" ? local.replace("[.]", "") : local) + "@" + domain;
+    }
+
+    function isDisposable(key) {
+      return key.split("@")[1] in [
+        "mailinator.com", "guerrillamail.com", "guerrillamail.net", "sharklasers.com",
+        "10minutemail.com", "10minutemail.net", "temp-mail.org", "tempmail.com",
+        "tempmail.net", "tempmailo.com", "yopmail.com", "throwawaymail.com",
+        "trashmail.com", "getnada.com", "nada.email", "maildrop.cc", "dispostable.com",
+        "fakeinbox.com", "mintemail.com", "mohmal.com", "emailondeck.com",
+        "moakt.com", "tmpmail.org", "tmpmail.net", "1secmail.com", "mail.tm"
+      ];
+    }
+
+    function isWelcomeBonus(oldLocked, newLocked, oldBalance, newBalance) {
+      return resource.id == request.auth.uid
+        && newLocked == oldLocked + 100
+        && newBalance == oldBalance + 100
+        && !exists(dbDoc("referrals", request.auth.uid))
+        && existsAfter(dbDoc("referrals", request.auth.uid));
+    }
+
+    // Limite de 10 leituras por operação: não acrescente get() sem contar
+    function validReferralClaim(uid) {
+      let data = request.resource.data;
+      let me = get(dbDoc("users", uid)).data;
+      let inviter = get(dbDoc("users", data.inviterUid)).data;
+      let head = get(dbDoc("poopcoin_chain", "head")).data;
+      return data.keys().hasOnly(["inviterUid", "code", "emailKey", "createdAt"])
+        && request.auth.token.email_verified == true
+        && data.emailKey == emailKey(request.auth.token.email)
+        && !isDisposable(data.emailKey)
+        && data.createdAt == request.time
+        && data.inviterUid != uid
+        && get(dbDoc("referral_codes", data.code)).data.uid == data.inviterUid
+        && getAfter(dbDoc("referral_emails", data.emailKey)).data.uid == uid
+        && getAfter(dbDoc("referral_accounts", data.inviterUid)).data.lastInvitee == uid
+        && me.get("isActive", true) != false
+        && me.createdAt > request.time - duration.value(7, "d")
+        && inviter.get("isActive", true) != false
+        && emailKey(inviter.email) != data.emailKey
+        && getAfter(dbDoc("users", uid)).data.poopcoinLockedBalance == me.get("poopcoinLockedBalance", 0) + 100
+        && getAfter(dbDoc("users", data.inviterUid)).data.poopcoinBalance == inviter.get("poopcoinBalance", 0) + 100
+        && "supplyMigratedAt" in head
+        && getAfter(dbDoc("poopcoin_chain", "head")).data.mintedSupply == head.mintedSupply + 200
+        && head.mintedSupply + 200 <= 1000000;
+    }
+
 
     // ----------------------------------------
     // REGRAS POR COLEÇÃO
@@ -269,9 +383,13 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if signedIn();
       // Permite criar se for o dono
-      allow create: if isOwner(userId) && (isPlayerRoleOnCreate() || isAdmin());
+      allow create: if isOwner(userId) && ((isPlayerRoleOnCreate() && startsWithoutPoopcoins()) || isAdmin());
       // Admin edita tudo. Dono edita o que quiser, desde que não trapaceie os pontos/status
-      allow update: if (isOwner(userId) && ownerKeepsProtectedUserFields()) || isAdmin() || canUpdatePoopcoinBalance(userId) || canClaimOwnedGroup(userId) || canReleaseOwnedGroup(userId);
+      allow update: if isAdmin()
+        || (lockedPoopcoinsRespected() && (
+          (isOwner(userId) && ownerKeepsProtectedUserFields()) || canUpdatePoopcoinBalance(userId)
+        ))
+        || canClaimOwnedGroup(userId) || canReleaseOwnedGroup(userId);
       allow delete: if isOwner(userId) || isAdmin();
     }
 
@@ -350,6 +468,44 @@ service cloud.firestore {
         allow update: if signedIn() && resource.data.userId == request.auth.uid;
         allow delete: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
       }
+    }
+
+    // CONVITES
+    match /referral_codes/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn()
+        && code.matches("^[A-Z0-9]{8}$")
+        && request.resource.data.keys().hasOnly(["uid"])
+        && request.resource.data.uid == request.auth.uid;
+    }
+
+    // Contador de convidados: nunca é apagado nem volta atrás
+    match /referral_accounts/{userId} {
+      allow get: if signedIn();
+      allow create: if isOwner(userId)
+        && request.resource.data.keys().hasOnly(["code", "count"])
+        && request.resource.data.count == 0;
+      allow update: if signedIn()
+        && changedOnly(["count", "lastInvitee"])
+        && request.resource.data.count == resource.data.count + 1
+        && request.resource.data.count <= 10
+        && request.resource.data.lastInvitee == request.auth.uid
+        && !exists(dbDoc("referrals", request.auth.uid))
+        && getAfter(dbDoc("referrals", request.auth.uid)).data.inviterUid == userId;
+    }
+
+    match /referrals/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && validReferralClaim(userId);
+    }
+
+    // Um bônus por caixa de entrada, mesmo que a conta seja apagada
+    match /referral_emails/{key} {
+      allow create: if signedIn()
+        && key == emailKey(request.auth.token.email)
+        && request.resource.data.keys().hasOnly(["uid"])
+        && request.resource.data.uid == request.auth.uid
+        && existsAfter(dbDoc("referrals", request.auth.uid));
     }
 
     // LEDGER PUBLICO DE POOPCOINS

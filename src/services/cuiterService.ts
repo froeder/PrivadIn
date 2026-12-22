@@ -137,7 +137,15 @@ export async function createCuiterPost(user: AppUser, message: string) {
       createdAt,
       poopcoinTransactionHash,
     });
-    transaction.update(userRef, { poopcoinBalance: increment(-cuiterPostCost) });
+    const locked = Number(currentUser.poopcoinLockedBalance ?? 0);
+    const balanceAfter = Number(currentUser.poopcoinBalance ?? 0) - cuiterPostCost;
+    transaction.update(userRef, {
+      poopcoinBalance: increment(-cuiterPostCost),
+      // Gastos consomem primeiro o bônus de convite (ver firestore.rules)
+      ...(locked > 0
+        ? { poopcoinLockedBalance: Math.max(0, Math.min(locked - cuiterPostCost, balanceAfter)) }
+        : {}),
+    });
   });
 
   return {
