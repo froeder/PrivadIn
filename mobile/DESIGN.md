@@ -1,6 +1,6 @@
 # PrivadIn mobile: design
 
-Estado: **aprovado, em implementação**. Prontos: tokens, componentes de base, barra de cinco abas, Trono, Recibo, Ranking, Ligas, Moedas, o envio de poopcoins, Cuiter e Histórico. As outras telas ainda têm o visual antigo, sob o cabeçalho novo. Este arquivo vale para `/mobile`; a versão web antiga em `/src` saiu de uso e está fora do escopo.
+Estado: **aprovado, em implementação**. Prontos: tokens, componentes de base, barra de cinco abas, Trono, Recibo, Ranking, Ligas, Moedas, o envio de poopcoins, Cuiter, Histórico e Perfil. As outras telas ainda têm o visual antigo, sob o cabeçalho novo. Este arquivo vale para `/mobile`; a versão web antiga em `/src` saiu de uso e está fora do escopo.
 
 Mockups: https://claude.ai/artifact/6ddrFKhnnSTJJpFb4J7b9c (privado). Os dados que aparecem neles são exemplos.
 
@@ -261,15 +261,16 @@ Séria no tom, absurda no assunto. O vocabulário atual fica: "Registrar cagada"
 | `Parede` | Fundo liso na cor do ambiente | Cabeçalhos em card |
 | `Riscos` | Contagem de dias seguidos | Badge de sequência |
 | `Barras` | Sessões por hora e nos últimos 7 dias; tocar em uma barra troca a leitura | Gráficos com estilos próprios |
-| `Prontos` | Valores de um toque, abaixo do campo; no envio e na correção de sessão | Botões locais |
-| `Plaquinha` | Placa de latão parafusada para o que foi conquistado; sem conquista, só a marca e os furos | Emojis de conquista |
+| `Prontos` | Valores de um toque, abaixo do campo, ou escolha entre poucas opções (fuso, luz, idioma) | Botões locais |
+| `Plaquinha` | Placa de latão parafusada para o que foi conquistado, com a edição gravada no crachá; sem conquista, só a marca e os furos | Emojis de conquista |
 | `Folha` | Superfície de leitura | `Card` |
-| `Cabecalho` | Título, ações e avatar | Barra superior e menu lateral |
+| `Cabecalho` | Título, ações e avatar; dentro de uma área, a seta de voltar entra no lugar do sino | Barra superior e menu lateral |
 | `Barra` | Cinco abas | Barra atual de seis |
 | `Botao` | Principal (tinta), contorno, texto, perigo | Estilos locais |
 | `Seletor` e `Abas` | Segmentado de 2 ou 3 opções; no segundo nível, palavras sublinhadas | Abas locais |
 | `Linha` | Item de lista com título, apoio e valor | Cards de lista |
-| `Campo` | Rótulo acima, ajuda ou erro abaixo, contador e ação à direita | Inputs locais |
+| `Campo` | Rótulo acima, ajuda ou erro abaixo, unidade antes do valor, contador e ação à direita | Inputs locais |
+| `Ferrolho` | Liga e desliga em uma linha da lista; o pino corre para a direita | `Switch` |
 | `MensagemErro` | Falha ao enviar, logo acima do botão | `Alert.alert` de erro |
 | `Podio` | Três portas de cabine, uma por colocado | Pódio |
 | `Classificacao` | Pódio, sua posição e lista; igual na firma e nas ligas | Listas do Ranking e das Ligas |
@@ -277,7 +278,7 @@ Séria no tom, absurda no assunto. O vocabulário atual fica: "Registrar cagada"
 | `Picote` e `Serrilha` | Linha de destacar e fim cortado do papel; no Recibo e no Cuiter | Bordas de card |
 | `Moeda` | A poopcoin em latão, igual nos dois temas | Emojis de moeda |
 | `Recibo` | Papel com valores do registro | `PoopRewardModal` |
-| `Cracha` | Identidade e troféus | Cabeçalho do perfil |
+| `Cracha` | Identidade e edições vencidas, pendurado na parede com a louça da pessoa | Cabeçalho do perfil |
 | `Comunicado` | Aviso da diretoria | Banner de anúncio |
 | `Folheto` | Painel inferior para formulários e confirmação | Modais centrais |
 | `Aviso` | Faixa curta de resultado, some sozinha | `Alert.alert` de sucesso |
@@ -301,9 +302,9 @@ Séria no tom, absurda no assunto. O vocabulário atual fica: "Registrar cagada"
 | Hoje no menu | Passa para |
 |---|---|
 | Ligas | Ranking, seletor "Firma / Minhas ligas" |
-| Tema, idioma, som | Perfil, "Som, tema e idioma" |
+| Tema, idioma, som | Perfil, "Som, luz e idioma" |
 | Admin | Perfil, primeira linha da lista, visível só para admin |
-| Sair e versão | Fim do Perfil |
+| Sair e versão | Fim do Perfil: "Sobre o app" e "Sair da conta" |
 | Som | Também ao lado do botão de registro, onde ele importa |
 
 - Todas as rotas de `TabType` continuam. As notificações abrem os mesmos destinos.
@@ -366,7 +367,16 @@ Abaixo, quatro números (por ano, média por sessão, desde o começo, tempo no 
 
 *Sessões.* Lista por mês, com o total de cada mês, no lugar das páginas numeradas. Aparecem 20 por vez, com "Mostrar mais". Tocar em uma sessão abre um `Folheto` com os detalhes, Corrigir, Ver no mapa (quando há local) e Excluir. A correção mostra o valor antes e depois; a exclusão mostra o que será descontado. Os dois usam a mesma conta da gravação.
 
-**Perfil.** Crachá com foto, título, frase, troféus em plaquinhas de latão e sequência, sobre a louça escolhida pela pessoa. Aparecem os três troféus mais recentes e "e mais 5 edições vencidas", que abre a lista completa. Abaixo, um índice em lista no lugar das cinco abas: Administração (só admin), Identidade, Jornada, Salário, Meus itens, Retrospectiva, Convidar colegas, Som/tema/idioma, Notificações, Segurança e dados, Sobre, Sair.
+**Perfil.** Crachá com foto, título, chave para copiar, frase, pontos, sequência e edições vencidas em plaquinhas de latão, sobre a louça escolhida pela pessoa. Aparecem as três mais recentes e "e mais 5 edições vencidas", que abre a lista completa; tocar em uma abre a disputa.
+
+Abaixo, um índice em lista no lugar das cinco abas, com o estado de cada área já na linha ("09:00 às 18:00", "R$ 17,05 por hora"): Administração (só admin), Ver como os colegas me veem, Identidade, Jornada, Salário, Meus itens, Retrospectiva, Convidar colegas; em "App e conta", Avisos de pontos, Som, luz e idioma, Segurança e dados, Sobre o app e Sair da conta. Os avisos têm uma opção só, então ligam e desligam no próprio índice.
+
+Cada área abre em uma página sobre o índice, que continua na mesma posição. Voltar com mudanças não salvas pede confirmação.
+
+- **Louça**: as sete cores antigas viram as sete louças. O valor gravado em `themeColor` não muda; a conversão fica em `src/utils/loucas.ts`. Quem nunca escolheu fica com a telha. Na página Identidade, a parede muda antes de salvar.
+- **Foto**: a pessoa arrasta e aproxima, e o que aparece no quadro é o que é salvo. Antes o recorte era ignorado e ia a foto inteira. Se o aparelho não conseguir recortar, o próximo toque salva a foto inteira.
+- **Jornada**: horário inválido e duração fora de 1 a 180 minutos aparecem no campo, em vez de virar 10 minutos sem aviso.
+- **Saíram do Perfil**: a carteira, que repetia Moedas, e a etiqueta de ambiente, que agora só aparece em desenvolvimento, dentro de Sobre o app.
 
 **Entrar.** Trinco cortado pela borda, formulário logo abaixo. Entrar e Criar conta no mesmo seletor. Os três cards de propaganda da tela atual saem, porque empurram o formulário; a frase de confidencialidade fica no rodapé.
 
@@ -439,10 +449,10 @@ Com "reduzir movimento" ligado, as trocas são imediatas e o rolo do Cuiter não
 
 ## 10. Implementação
 
-Aprovada. Os itens 1 a 3 estão feitos; o 4 foi feito no navegador e falta em aparelho. No item 5, Ranking, Ligas, Moedas, o envio, Cuiter e Histórico estão aprovados.
+Aprovada. Os itens 1 a 3 estão feitos; o 4 foi feito no navegador e falta em aparelho. No item 5, Ranking, Ligas, Moedas, o envio, Cuiter, Histórico e Perfil estão aprovados.
 
 1. **Tokens**: `src/theme/` com cores dos dois temas, tipografia, espaço e raio. Fontes carregadas antes da primeira tela.
-2. **Componentes de base**, em `src/components/ui/`: os que Trono, Ranking, Ligas, Moedas, Cuiter e Histórico usam já existem. `Cracha` nasce com o Perfil.
+2. **Componentes de base**, em `src/components/ui/`: os que Trono, Ranking, Ligas, Moedas, Cuiter, Histórico e Perfil usam já existem. `Cracha` fica em `src/components/perfil/`.
 3. **Tela representativa: Trono e Recibo.** Exercita quase todos os componentes e o fluxo central.
 4. **Revisão visual** no navegador e depois em aparelho: 360 dp, tela alta, dois temas, fonte ampliada. Pausa para aprovação.
 5. **Navegação e demais telas**: Ranking e Ligas, Moedas, Cuiter, Histórico, Perfil, Entrar, painéis, Retrospectiva, imagens, Administração.
@@ -450,7 +460,7 @@ Aprovada. Os itens 1 a 3 estão feitos; o 4 foi feito no navegador e falta em ap
 
 Regras: regras de negócio e modelo de dados não mudam. Em `groupService`, a leitura de ligas passou a devolver a falha em vez de uma lista vazia, para a tela não dizer "Nenhuma liga ainda" sem conexão, e as mensagens usam "liga" no lugar de "grupo". Em `poopcoinService`, os dois ouvintes do extrato avisam quando falham, pelo mesmo motivo, e quatro mensagens de erro foram reescritas; preços, limites e gravações são os mesmos. Em `cuiterService`, responder a um post falhava sempre, porque a transação lia o post depois de gravar, e o Firestore recusa essa ordem; a leitura passou para o começo. Em `poopService`, a leitura das sessões avisa quando falha, e as contas de desconto e de taxa saíram para funções que a tela também usa; as regras são as mesmas. Telas novas e antigas convivem durante a migração. Antes de cada etapa, consultar a documentação do Expo 58.
 
-**A verificar no aparelho**: teclado sobre o `Folheto` nos formulários de liga, no envio e ao escrever no Cuiter, seletor de Moedas preso no topo ao rolar, voltar do Android dentro de uma liga, texto curvo do trinco em `react-native-svg` (alternativa: texto reto na janela), giro do pino, traço do risco no recibo, captura das imagens com as fontes novas.
+**A verificar no aparelho**: teclado sobre o `Folheto` nos formulários de liga, no envio e ao escrever no Cuiter, seletor de Moedas preso no topo ao rolar, voltar do Android dentro de uma liga, recorte da foto (galeria, câmera e arraste dentro do `Folheto`), voltar do Android dentro das áreas do Perfil, teclado de senha, texto curvo do trinco em `react-native-svg` (alternativa: texto reto na janela), giro do pino, traço do risco no recibo, captura das imagens com as fontes novas.
 
 **Lista por tela**: hierarquia, consistência, legibilidade, alinhamento, espaço, tamanhos de tela, vazio, carregando, erro, acessibilidade e personalidade. Teste final: sem o nome do app, a tela ainda parece do PrivadIn? Se não, volta para o desenho.
 

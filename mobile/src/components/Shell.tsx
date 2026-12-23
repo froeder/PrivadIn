@@ -25,6 +25,7 @@ const TELAS_COM_CABECALHO: TabType[] = [
   "groups",
   "poopcoins",
   "analytics",
+  "profile",
 ];
 
 /** Para onde o botão voltar do Android leva. No Trono, sai do app. */

@@ -7,6 +7,7 @@ export { default as Cabecalho, ALTURA_CABECALHO } from "./Cabecalho";
 export { default as Campo } from "./Campo";
 export { default as Carregando } from "./Carregando";
 export { default as Comunicado } from "./Comunicado";
+export { default as Ferrolho } from "./Ferrolho";
 export { default as Folheto } from "./Folheto";
 export { default as Linha } from "./Linha";
 export { default as MensagemErro } from "./MensagemErro";

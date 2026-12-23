@@ -12,6 +12,8 @@ interface CampoProps extends Omit<TextInputProps, "style" | "onFocus" | "onBlur"
   /** Diz como corrigir. Substitui a ajuda. */
   erro?: string | null;
   contador?: boolean;
+  /** Unidade fixa antes do valor, como "R$" */
+  prefixo?: string;
   /** Ação dentro do campo, à direita */
   fim?: React.ReactNode;
 }
@@ -22,6 +24,7 @@ export default function Campo({
   ajuda,
   erro,
   contador,
+  prefixo,
   fim,
   multiline,
   ...entrada
@@ -46,6 +49,11 @@ export default function Campo({
           multiline && estilos.alta,
         ]}
       >
+        {prefixo ? (
+          <Texto forte cor={colors.tinta2} style={estilos.prefixo}>
+            {prefixo}
+          </Texto>
+        ) : null}
         <TextInput
           {...entrada}
           multiline={multiline}
@@ -96,6 +104,7 @@ const estilos = StyleSheet.create({
     borderRadius: RAIO.placa,
     paddingRight: ESPACO.p12,
   },
+  prefixo: { paddingLeft: ESPACO.p12 },
   alta: { alignItems: "flex-start" },
   entrada: {
     flex: 1,

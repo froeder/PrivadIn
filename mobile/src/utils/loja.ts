@@ -20,6 +20,31 @@ export function estaEmUso(user: AppUser, item: ShopItem): boolean {
   return false;
 }
 
+/** O que a pessoa tem, na ordem do catálogo. Item que saiu da Loja continua com quem comprou. */
+export function itensDaPessoa(user: AppUser, catalogo: ShopItem[]): ShopItem[] {
+  const guardados = user.unlockedItems ?? [];
+  const meus = catalogo.filter(
+    (item) =>
+      guardados.includes(item.id) || guardados.includes(item.name) || estaEmUso(user, item)
+  );
+  const vistos = new Set(meus.flatMap(({ id, name }) => [id, name]));
+  const antigos = [...new Set(guardados)].filter((chave) => !vistos.has(chave));
+  return [
+    ...meus,
+    ...antigos.map(
+      (chave): ShopItem => ({
+        id: chave,
+        name: chave,
+        description: "Não está mais à venda na Loja.",
+        category: "badge",
+        rarity: "raro",
+        price: 0,
+        icon: "🎁",
+      })
+    ),
+  ];
+}
+
 /** O limite é de um por pessoa: vale o inventário, o que está em uso e o extrato. */
 export function jaTem(
   user: AppUser,

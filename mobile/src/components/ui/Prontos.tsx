@@ -4,20 +4,24 @@ import { useTheme } from "../../hooks/useTheme";
 import { ESPACO, RAIO, TOQUE_MINIMO } from "../../theme";
 import Texto from "./Texto";
 
-export interface Pronto {
-  valor: number;
+export interface Pronto<T extends string | number = number> {
+  valor: T;
   nome: string;
   rotulo?: string;
 }
 
-interface ProntosProps {
-  opcoes: Pronto[];
-  atual: number | null;
-  onEscolher: (valor: number) => void;
+interface ProntosProps<T extends string | number> {
+  opcoes: Array<Pronto<T>>;
+  atual: T | null;
+  onEscolher: (valor: T) => void;
 }
 
-/** Valores que preenchem o campo de cima com um toque. */
-export default function Prontos({ opcoes, atual, onEscolher }: ProntosProps) {
+/** Valores que preenchem o campo com um toque, ou uma escolha entre poucas opções. */
+export default function Prontos<T extends string | number>({
+  opcoes,
+  atual,
+  onEscolher,
+}: ProntosProps<T>) {
   const { colors } = useTheme();
   // Dois atalhos podem ter o mesmo valor ("5" e "Tudo"); só o primeiro fica marcado
   const escolhida = opcoes.findIndex(({ valor }) => valor === atual);
