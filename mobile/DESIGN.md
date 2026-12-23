@@ -1,0 +1,446 @@
+# PrivadIn mobile: design
+
+Estado: **aprovado, em implementação**. Prontos: tokens, componentes de base, barra de cinco abas, Trono, Recibo, Ranking e Ligas. As outras telas ainda têm o visual antigo, sob o cabeçalho novo. Este arquivo vale para `/mobile`; a versão web antiga em `/src` saiu de uso e está fora do escopo.
+
+Mockups: https://claude.ai/artifact/6ddrFKhnnSTJJpFb4J7b9c (privado). Os dados que aparecem neles são exemplos.
+
+Índice: [1. Análise](#1-análise) · [2. Conceito](#2-conceito) · [3. Fundamentos](#3-fundamentos) · [4. Componentes](#4-componentes) · [5. Navegação](#5-navegação) · [6. Telas](#6-telas) · [7. Estados](#7-estados) · [8. Movimento](#8-movimento) · [9. Responsividade e acessibilidade](#9-responsividade-e-acessibilidade) · [10. Implementação](#10-implementação) · [11. Decisões em aberto](#11-decisões-em-aberto)
+
+---
+
+## 1. Análise
+
+Feita por leitura do código, pelas capturas da Play Store e com o app rodando no navegador (390 por 844, banco padrão, conta de jogador sem registros). **Conferidas ao vivo**: Entrar, Cadastro, Trono, Ranking, perfil de colega, Cuiter, conversa, Extrato, Loja, Métricas, Stats, Perfil (Jornada, Finanças, Segurança), Ligas vazia, menu e notificações. **Só pelo código**: Administração, ligas com membros, retrospectiva, recompensa do registro e edição de sessões.
+
+### 1.1 Arquitetura
+
+- Expo SDK 58, React Native 0.88, React 19, TypeScript, Firebase (listeners do Firestore).
+- Sem biblioteca de navegação: `App.tsx` guarda `currentTab: TabType` e renderiza a tela dentro de `Shell`.
+- Cada tela tem estilos próprios em `StyleSheet`. Não há camada de tokens nem componentes de base compartilhados.
+- `ThemeContext` e `utils/i18n.ts` existem, mas quase não têm consumidores (ver 1.4).
+- A versão web antiga em `/src` usa o mesmo banco, mas não é mais usada.
+
+### 1.2 Telas e fluxos
+
+| Rota | Tela | Função principal |
+|---|---|---|
+| (sem sessão) | Login | Entrar, criar conta, código de liga, termos, idioma |
+| `timer` | Dashboard | Registrar, ver cooldown, sequência, rodada da semana |
+| `ranking` | Ranking | Pódio, lista semanal e geral, busca, compartilhar |
+| `groups` | Groups | Ligas: criar, entrar, administrar |
+| `cuiter` | Cuiter | Feed pago em poopcoins, reações, respostas |
+| `poopcoins` | Poopcoins | Extrato, loja, emissão, transferência |
+| `analytics` | Analytics | Métricas, conquistas, histórico editável |
+| `profile` | Profile | Identidade, itens, jornada, salário, segurança |
+| `admin` | Admin | Nove áreas administrativas |
+| modal | YearInReview | Retrospectiva em slides |
+
+Fluxo central: abrir, registrar, ver recompensa, comparar no ranking. É o caminho que o redesign encurta primeiro.
+
+### 1.3 Problemas de hierarquia e usabilidade
+
+1. **O botão principal chega tarde.** Confirmado ao vivo: em 844 de altura, "Registrar cagada" aparece cortado pela barra inferior, com só a borda visível. Antes dele há edição, comunicado, saudação, três cards, pontos, ganho e uma explicação.
+2. **Informação repetida.** Na mesma tela, a edição aparece cerca de quatro vezes e o saldo de poopcoins, três.
+3. **O Ranking gasta a tela com cabeçalho.** Título, ligas, abas, prazo, três métricas e busca ficam fixos e ocupam 47% da altura. A lista rola em uma fresta. Apelidos longos aparecem cortados no pódio.
+4. **Navegação duplicada.** Seis abas apertadas em 360 dp, mais um menu lateral que repete todas elas. Ligas só aparecem pelo menu ou por um banner.
+5. **Perfil em cinco abas horizontais**, com o inventário em duas delas.
+6. **Tudo grita.** Pesos de 700 a 900 em quase todo texto, caixa alta e emoji em rótulos: nada se destaca.
+7. **Feedback por diálogo do sistema.** São 166 linhas com `Alert.alert`, inclusive para sucesso simples.
+
+### 1.4 Medições
+
+| Medida | Valor |
+|---|---|
+| Cores hex escritas nas telas e componentes | 2.006 (64 distintas) |
+| Cores `rgba()` distintas | 122 |
+| Ocorrências de `#eab308` | 292 |
+| Declarações de `fontSize` | 965, em 35 tamanhos |
+| Textos abaixo de 12 px | 318 (33%), chegando a 7 px |
+| Raios de borda distintos | cerca de 30 |
+| Emojis na interface | 539 |
+| Áreas de toque | 324, com propriedades de acessibilidade em só 2 arquivos |
+
+Recursos que existem na interface mas não funcionam como prometido:
+
+- **Tema claro**: nenhuma tela aplica as cores do contexto. Escolher "Claro" não muda nada.
+- **Idioma**: só a tela de login traduz. Dentro do app, tudo segue em português.
+- **Custo no Cuiter**: cada post mostra "1 PC" fixo. Hoje coincide com o custo configurado; se ele mudar, os posts mostram o valor errado.
+- **Pódio diferente em duas telas**: com empate, o Trono e o Ranking mostram pessoas diferentes em 2º e 3º. O Trono busca só 5 pessoas e desempata depois; o Ranking busca 60.
+- **Sequência semanal ambígua**: o pódio escreve "11s" para 11 semanas, que se lê como segundos. Na lista, o mesmo dado aparece como "sem".
+- **Horário comercial fixo**: Stats e conquistas usam 8h às 18h, mesmo que a jornada da pessoa seja outra.
+- **Etiqueta da edição**: com "Ed. XLVIII", ela encosta no saldo no topo e fica por baixo dele.
+- **Versão**: o login mostra 1.0.53, `package.json` diz 1.0.8 e `app.json`, 1.0.2.
+- **Etiqueta de ambiente** ("PRODUÇÃO / Banco") aparece para todos os usuários no Perfil.
+- **Som**: cada componente guarda sua própria cópia da preferência; mudar em um lugar não atualiza o outro na hora.
+
+### 1.5 Limitações técnicas
+
+- Não estão instalados `reanimated`, `gesture-handler`, `expo-haptics` nem `expo-system-ui`. A proposta não precisa deles.
+- Fontes podem ser carregadas por `expo-font`, que já vem com o `expo`, e chegam por atualização OTA.
+- `runtimeVersion` segue `appVersion`: uma OTA só alcança aparelhos com a mesma versão do app.
+- Ícone, splash, `userInterfaceStyle` e `expo-system-ui` exigem novo build nas lojas.
+- O tema "Sistema" no Android depende desse build: o app hoje está fixado em `dark`.
+- Os cards de compartilhamento são capturados fora da tela, com 540 px de largura e altura calculada (`getShareCardHeight`). O contrato precisa ser mantido.
+
+### 1.6 O que não pode se perder
+
+- **Entrada e cadastro**: nome, código da liga, código de convite com bônus, aceite dos termos, recuperar senha, idioma, frase de confidencialidade.
+- **Trono**: registro, cooldown, confirmação no almoço e fora do expediente, comunicado, som, sequência, líderes da semana, registros recentes, compartilhar, atalho da retrospectiva, frase "Sabedoria corporativa".
+- **Ranking**: semanal, geral (quando o admin habilita), busca, pódio, título equipado, sequência em dias e em semanas, prazo da rodada, histórico de edições, compartilhar imagem.
+- **Perfil de colega**: troféus com a disputa de cada edição, chave, gorjeta, estatísticas, conquistas, sessões e posts.
+- **Ligas**: criar, entrar por código, colar, copiar, compartilhar, editar, remover membro, excluir, sair.
+- **Cuiter**: publicar, custo, aviso de saldo insuficiente, limite de 80 caracteres, reações, respostas pagas, excluir, abrir autor.
+- **Moedas**: saldo e saldo só de gasto, copiar ID, enviar, extrato pessoal e geral, hash, loja com categorias, raridade, estoque, limite por pessoa, preço dinâmico, equipar, emissão (teto, emitidas, queimadas, disponíveis) e a explicação da blockchain.
+- **Histórico**: estimativa anual, médias, últimos 7 dias, parcela no expediente, 24 horas do dia, dias da semana, 10 conquistas com progresso, corrigir, excluir, abrir no mapa, paginação.
+- **Perfil**: foto e recorte, apelido, frase, cor, itens, modelos de jornada, fuso, duração padrão, salário por mês ou hora com simulador, notificações, senha, exportar dados, excluir conta, página de exclusão e canal de dados pessoais, atualizações, convite, retrospectiva, troféus.
+- **Admin**: usuários, loja, registros, economia, competição, ligas, tentativas, reset semanal, auditoria.
+- **Notificações** com destino por tipo, termos de uso, trocas de senha, tela de erro.
+
+---
+
+## 2. Conceito
+
+### O banheiro da firma
+
+O PrivadIn é uma piada contada com cara séria: a empresa administra a ida ao banheiro com a solenidade de um departamento. A interface assume esse papel. É o banheiro de uma firma brasileira dos anos 70, com louça colorida, trinco na porta, riscos de contagem, comunicado na parede, crachá e recibo.
+
+**Personalidade**: solene, bem conservada, levemente absurda. Quem faz a graça é o texto e a situação, não o emoji.
+
+**O que ela não é**: painel financeiro escuro com dourado, jogo de cassino, template de cards.
+
+### Uma assinatura e uma marca
+
+**O trinco.** O disco "livre/ocupado" da porta do banheiro é o objeto central do app e responde à única pergunta que importa ao abrir: posso ir agora?
+
+| Janela | Quando | Pino | Ação |
+|---|---|---|---|
+| Livre | No expediente, sem cooldown | Vertical | Registra |
+| Almoço | No intervalo | Vertical | Pede confirmação |
+| Folga | Fora do expediente | Vertical | Pede confirmação |
+| Ocupado | Em cooldown | Horizontal | Bloqueada; o anel mostra quanto falta |
+
+O estado é sempre dito por palavra, cor e posição do pino. As regras são as que já existem em `workSchedule.ts` e no cooldown.
+
+**Os riscos.** No Trono, a parede colorida é a porta da cabine, e a sequência é contada nela em risquinhos, em grupos de cinco. Um risco é um dia seguido. É a marca que qualquer porta de banheiro tem, conta de relance e não compete com o trinco. No recibo, o risco do dia aparece em vermelho.
+
+| Dias | Desenho |
+|---|---|
+| 0 | Porta limpa e "Registre hoje para o primeiro risco" |
+| 1 a 15 | Uma fileira, tamanho cheio |
+| 16 a 50 | Duas fileiras de 25, a 68% |
+| Acima de 50 | A porta fica cheia e o número continua contando |
+
+O número de dias está sempre escrito ao lado. A irregularidade de cada risco é fixa por posição, para não tremer entre uma abertura e outra.
+
+### O que foi recusado
+
+- **Dourado sobre quase preto**: é a identidade atual e a de qualquer app de cripto. O latão fica restrito a dinheiro e troféus.
+- **Cards arredondados com sombra**: substituídos por parede, folha e linha de rejunte.
+- **Azulejo modular como unidade de dado**: chegou a ser desenhado e saiu. O padrão pesava na tela e disputava atenção com o trinco. O quadriculado de fundo saiu junto; as paredes são lisas.
+- **Marrom e cocô como tema visual**: óbvio e cansativo no uso diário. O pictograma existe, mas aparece pouco.
+
+---
+
+## 3. Fundamentos
+
+### 3.1 Cor
+
+**Base, luz acesa (tema claro)**
+
+| Token | Hex | Uso |
+|---|---|---|
+| `louca` | `#F6F9F5` | Fundo de leitura |
+| `bancada` | `#E6EEE8` | Apoio, avisos, controles inativos |
+| `rejunte` | `#C3D2CA` | Linhas de 1,5 px |
+| `tinta` | `#12302A` | Texto e botão principal |
+| `tinta2` | `#47615A` | Texto secundário, borda de campo |
+| `livre` | `#167A51` | Pode registrar, entrada de moedas |
+| `ocupado` | `#B93227` | Cooldown, erro, exclusão |
+| `almoco` | `#7A5200` | Janela do trinco no intervalo |
+| `folga` | `#3D5787` | Janela do trinco fora do expediente |
+| `latao` | `#E5A92B` | Só dinheiro e troféus, como preenchimento |
+| `lataoTexto` | `#7A5200` | Dinheiro em texto sobre louça |
+
+**Louças: uma cor por ambiente.** Todas têm a mesma luminosidade em OKLCH, então nenhuma tela pesa mais que outra e a cor funciona como endereço.
+
+| Louça | Clara | Escura | Ambiente | Cor de perfil equivalente |
+|---|---|---|---|---|
+| Verde-água | `#A0D7C4` | `#1F473B` | Trono, Entrar | Esmeralda |
+| Azul-piscina | `#9FD2E9` | `#1F4453` | Ranking, Ligas | Ciano |
+| Rosa | `#EFB9BA` | `#563334` | Cuiter | Neon |
+| Caramelo | `#E5C489` | `#4C3C1E` | Moedas, Loja | Ouro |
+| Lilás | `#CFC0EC` | `#423855` | Histórico | Púrpura |
+| Telha | `#F8B999` | `#543627` | Perfil | Brasa |
+| Azul-corporativo | `#B3CAF2` | `#303E59` | Perfil | Corporativo |
+
+O valor de `themeColor` salvo no banco **não muda**: só a exibição é convertida, sem migração de dados.
+
+A Administração não tem louça. Ela usa cabeçalho em `tinta`, para deixar claro que ali se mexe na conta dos outros.
+
+**Base, luz apagada (tema escuro)**
+
+| Token | Hex |
+|---|---|
+| `louca` | `#0E211D` |
+| `bancada` | `#17312B` |
+| `rejunte` | `#2E4D45` |
+| `tinta` | `#EAF3ED` |
+| `tinta2` | `#9FBAB0` |
+| `latao` | `#F0BC55` |
+| `livre` texto / preenchimento | `#55C492` / `#198055` |
+| `ocupado` texto / preenchimento | `#F2857A` / `#C8443A` |
+
+No escuro, o trinco continua de louça clara. É a única peça acesa do ambiente.
+
+**Regras de contraste (calculadas)**
+
+| Par | Razão |
+|---|---|
+| `tinta` sobre `louca` | 13,4 |
+| `tinta2` sobre `louca` | 6,3 |
+| `livre` sobre `louca` / `bancada` | 5,0 / 4,5 |
+| `ocupado` sobre `louca` | 5,6 |
+| `tinta` sobre as louças claras | 8,3 a 8,8 |
+| `tinta2` sobre as louças claras | 3,9 a 4,2 |
+| `tinta` / `tinta2` no escuro | 14,8 / 8,1 |
+| Texto claro sobre `livre` / `ocupado` no escuro | 4,6 / 4,6 |
+
+Consequência: **sobre parede colorida, texto é sempre `tinta`**. Nada de `tinta2`, `ocupado` ou `lataoTexto` ali.
+
+### 3.2 Tipografia
+
+- **Gabarito** (Naipe Foundry, Brasil), 600 e 800: títulos, números, nomes e botões. Geométrica e um pouco torta, com cara de letreiro de porta.
+- **Barlow**, 500 e 700: texto corrido, listas e ajuda. Vem da sinalização, tem boa leitura em corpo pequeno e numerais tabulares.
+
+| Estilo | Fonte | Tamanho / linha | Uso |
+|---|---|---|---|
+| `placar` | Gabarito 800 | 56 / 60 | Saldo, contagem do cooldown |
+| `numero` | Gabarito 800 | 40 / 44 | Números de destaque |
+| `titulo` | Gabarito 800 | 28 / 32 | Nome da tela |
+| `secao` | Gabarito 800 | 20 / 26 | Seções |
+| `nome` | Gabarito 600 | 18 / 24 | Nomes, botões, linhas de lista |
+| `texto` | Barlow 500 | 16 / 24 | Leitura |
+| `apoio` | Barlow 500 | 14 / 20 | Secundário, menor texto de leitura |
+| `aba` | Barlow 500 e 700 | 12,5 / 16 | Só o rótulo da barra inferior |
+
+Regras: só a primeira letra maiúscula, sem rótulos em caixa alta; numerais tabulares em valores, posições e tempo; peso 800 no máximo uma vez por bloco. São 8 estilos no lugar de 35 tamanhos.
+
+### 3.3 Espaço e grade
+
+- Base 4: `4 8 12 16 20 24 32 48`.
+- Margem lateral 20; 16 para grupos de controles.
+- Texto alinhado à esquerda, valores à direita. Só o trinco fica centralizado.
+
+### 3.4 Superfície, borda e raio
+
+Toda tela tem duas partes: **parede** (cor do ambiente: estado ou resumo) e **folha** (louça: leitura e ação).
+
+- Sem card por padrão. O que separa itens é uma linha de rejunte de 1,5 px.
+- O raio vem do material: papel e porta 0 a 2; placa (botão, campo) 8; crachá 14; círculo só para trinco, avatar e moeda.
+- Sem gradiente e sem sombra desfocada. O trinco tem uma aba sólida inferior, porque é a única peça que se aperta como objeto.
+
+### 3.5 Ícones
+
+- Sete pictogramas próprios, cheios: trono, ranking, rolo, moeda, riscos, coração e cocô.
+- Utilitários (buscar, sino, compartilhar, olho) seguem com `lucide-react-native`, traço 2,25.
+- **Emoji só quando é dado do usuário ou do catálogo**: avatar, badge e item da loja. Na interface, nenhum.
+- A reação de riso vira a palavra "kkk".
+
+### 3.6 Voz
+
+Séria no tom, absurda no assunto. O vocabulário atual fica: "Registrar cagada", "Acessar o trono", "Glória ao trono", "Descanse o esfíncter antes do próximo trono remunerado". Saem emoji, caixa alta e exclamação. O botão diz o que faz e repete o verbo no resultado: "Publicar" leva a "Publicado".
+
+---
+
+## 4. Componentes
+
+| Componente | Descrição | Substitui |
+|---|---|---|
+| `Trinco` | Janela com estado, pino e anel de tempo | Timer e avisos de horário |
+| `Parede` | Fundo liso na cor do ambiente | Cabeçalhos em card |
+| `Riscos` | Contagem de dias seguidos | Badge de sequência |
+| `Barras` | Sessões por hora e valor por dia da semana | Gráficos com estilos próprios |
+| `Folha` | Superfície de leitura | `Card` |
+| `Cabecalho` | Título, ações e avatar | Barra superior e menu lateral |
+| `Barra` | Cinco abas | Barra atual de seis |
+| `Botao` | Principal (tinta), contorno, texto, perigo | Estilos locais |
+| `Seletor` e `Abas` | Segmentado de 2 ou 3 opções; no segundo nível, palavras sublinhadas | Abas locais |
+| `Linha` | Item de lista com título, apoio e valor | Cards de lista |
+| `Campo` | Rótulo acima, ajuda ou erro abaixo, contador e ação à direita | Inputs locais |
+| `MensagemErro` | Falha ao enviar, logo acima do botão | `Alert.alert` de erro |
+| `Podio` | Três portas de cabine, uma por colocado | Pódio |
+| `Classificacao` | Pódio, sua posição e lista; igual na firma e nas ligas | Listas do Ranking e das Ligas |
+| `Recibo` | Papel com valores do registro | `PoopRewardModal` |
+| `Cracha` | Identidade e troféus | Cabeçalho do perfil |
+| `Comunicado` | Aviso da diretoria | Banner de anúncio |
+| `Folheto` | Painel inferior para formulários e confirmação | Modais centrais |
+| `Aviso` | Faixa curta de resultado, some sozinha | `Alert.alert` de sucesso |
+| `Vazio` | Estado vazio com uma ação | Textos soltos |
+| `Secao` | Título, ação à direita e lista | Cabeçalhos de card |
+| `Carregando` | Linhas de rejunte no lugar da lista | Indicadores giratórios |
+| `BotaoIcone` | Área de toque de 44 com nome para leitor de tela | Ícones soltos |
+
+**Estados de interação**: ao toque, o botão principal escurece e desce 1 px; a linha de lista ganha fundo `bancada`; o botão de texto perde o sublinhado. Foco de teclado: contorno de 2 px em `tinta` com 2 px de respiro. Desabilitado: fundo `bancada`, texto `tinta2` e **o motivo escrito** ("Aguarde 08:42", "Faltam 20 poopcoins").
+
+**Confirmações destrutivas** continuam exigindo confirmação explícita, no `Folheto`, com o nome do que será apagado no botão.
+
+---
+
+## 5. Navegação
+
+**Cinco abas**: Trono, Ranking, Cuiter, Moedas, Histórico. O Perfil abre pelo avatar no cabeçalho, presente em todas.
+
+**O menu lateral sai.** Tudo que ele tem já existe em outro lugar ou ganha um lugar melhor:
+
+| Hoje no menu | Passa para |
+|---|---|
+| Ligas | Ranking, seletor "Firma / Minhas ligas" |
+| Tema, idioma, som | Perfil, "Som, tema e idioma" |
+| Admin | Perfil, primeira linha da lista, visível só para admin |
+| Sair e versão | Fim do Perfil |
+| Som | Também ao lado do botão de registro, onde ele importa |
+
+- Todas as rotas de `TabType` continuam. As notificações abrem os mesmos destinos.
+- A sensação é a de andar por um corredor: cada porta tem sua cor, e a cor avisa onde você está antes do título.
+- Voltar do Android: fecha painel, depois volta ao Trono, depois sai do app. Hoje não há tratamento.
+- Trocar de aba é instantâneo, sem deslizamento.
+
+---
+
+## 6. Telas
+
+**Trono.** Porta com trinco e riscos da sequência. Abaixo, valor teórico, pontos e poopcoins da visita, depois o botão. Em seguida: som, comunicado, rodada da semana, registros recentes, retrospectiva em uma linha e a frase "Sabedoria corporativa". A carteira e o convite para o Cuiter saem daqui, porque são abas a um toque. O botão fica na primeira dobra em qualquer estado, porque os avisos de horário entram no próprio trinco. Em cooldown, a contagem ocupa o lugar do valor. No almoço e na folga, a linha do som ganha um lembrete curto ("Expediente às 09:00") e o registro pede confirmação em um `Folheto`.
+
+```
+┌────────────────────┐
+│ PrivadIn    sino ◯ │  porta
+│      ( Livre )     │
+│      (   ▮   )     │
+│                    │
+│ ||||/ ||||/ ||     │  12 dias seguidos
+├────────────────────┤
+│ R$ 2,84  +2.000 pts│  folha
+│ [Registrar cagada] │
+│ Descarga com som   │
+│ Comunicado...      │
+└────────────────────┘
+```
+
+**Recibo.** Papel que sai do suporte com pontos, poopcoins, tempo, valor teórico e sequência, os mesmos campos do modal atual. Termina com o risco do dia e "Glória ao trono".
+
+**Ranking.** Três portas de cabine formam o pódio, com apelido em até duas linhas, título equipado, pontos e sequência ("13 dias, 16 sem"). Logo abaixo, uma faixa de tinta com sua posição e a distância até a pessoa à frente, calculada com dados já carregados. Depois, a lista. Só o seletor fica fixo ao rolar; busca e compartilhar viram ícones no cabeçalho.
+
+*Começo da semana.* Na prática, quase todos passam dias com zero ponto, e hoje o pódio premia quem não registrou. Porta de quem tem zero fica "Vago", e essas pessoas aparecem abaixo, em "Sem registro nesta semana", sem número de posição. A faixa diz o que falta: "Um registro já vale o 2º lugar". É só apresentação; a ordem e os pontos não mudam.
+
+**Perfil de um colega.** O mesmo crachá, na louça que a pessoa escolheu, com gorjeta como ação principal e um seletor Conquistas, Sessões, Cuiter. Tocar em um troféu abre a disputa daquela edição, como hoje.
+
+**Minhas ligas.** Lista de ligas com sua posição na semana. Dentro de cada uma, o mesmo ranking da firma: nome, descrição, edição e "Convidar" ficam na parede, acima das portas. Convidar abre o código em tamanho de placar, com "Enviar convite" e "Copiar código"; a mesma folha aparece logo depois de criar a liga. No fim da lista ficam "Administrar liga" (nome, descrição, pessoas e exclusão) e "Sair da liga". Quem já administra uma liga não vê "Criar liga", e a tela diz por quê. Remover, excluir e sair confirmam no próprio `Folheto`, com o nome no botão.
+
+**Cuiter.** O feed é um rolo de papel: posts separados por picote, sem caixa. A caixa de escrever ocupa hoje 45% da tela, fixa; passa a ser uma linha com o custo real, que abre em `Folheto` ao tocar, com contador e botão "Publicar por 1 PC". Sem saldo, o botão diz quanto falta e leva a Moedas. O selo de custo sai de cada post. Curtir, rir e responder em linha, com área de toque completa.
+
+**Moedas.** Saldo na parede, com Enviar e Copiar meu ID. Seletor Extrato, Loja, Emissão. O extrato alinha valores à direita. Na loja, o estoque é escrito ("Restam 2 de 10") e fica em `ocupado` a partir de 3 unidades. O limite por pessoa vem na mesma linha. Hoje todos os 14 itens estão em alta e mostram o preço base riscado, o que parece promoção; o novo mostra "base 10", sem risco. Sem saldo, o botão diz "Faltam 16 PC". O nome da aba Métricas passa a Emissão.
+
+**Histórico.** Barras lisas por hora do dia, com o pico em tinta e o valor escrito em cima. O gráfico mostra só o intervalo com sessões, em vez das 24 horas quase vazias; números principais, últimos 7 dias, parcela no expediente, dias da semana, conquistas em lista com progresso e sessões com corrigir, excluir e abrir no mapa.
+
+**Perfil.** Crachá com foto, título, frase, troféus em plaquinhas de latão e sequência, sobre a louça escolhida pela pessoa. Aparecem os três troféus mais recentes e "e mais 5 edições vencidas", que abre a lista completa. Abaixo, um índice em lista no lugar das cinco abas: Administração (só admin), Identidade, Jornada, Salário, Meus itens, Retrospectiva, Convidar colegas, Som/tema/idioma, Notificações, Segurança e dados, Sobre, Sair.
+
+**Entrar.** Trinco cortado pela borda, formulário logo abaixo. Entrar e Criar conta no mesmo seletor. Os três cards de propaganda da tela atual saem, porque empurram o formulário; a frase de confidencialidade fica no rodapé.
+
+**Administração.** Abre pelo Perfil, em dois toques, como hoje. As nove abas horizontais viram um índice em três grupos, com o número principal de cada área à direita:
+
+| Grupo | Áreas |
+|---|---|
+| Pessoas | Usuários, Cadastros, Ligas |
+| Jogo | Registros, Competição, Fechar edição |
+| Economia e controle | Poopcoins, Loja, Auditoria |
+
+- **Usuários**: busca, filtros (todos, ativos, banidos, admins) e uma linha por pessoa. Os sete botões que hoje se repetem em cada card passam para um `Folheto` que abre ao tocar na pessoa. Banir vem por último, em `ocupado`.
+- **Fechar edição**: diz o que acontece em quatro passos e mantém a confirmação por palavra ("RESETAR"). O botão só libera com a palavra certa.
+- As regras atuais ficam: ninguém bane nem rebaixa a si mesmo.
+
+**Retrospectiva.** Cada slide é uma louça, com um número grande e, quando houver contagem, riscos ou barras.
+
+**Imagens para compartilhar.** Mesma identidade, 540 px, mesma função de altura. A captura precisa esperar as fontes.
+
+Telas com mockup: Trono (livre, ocupado, escuro), Recibo, Ranking (claro, escuro, começo da semana), perfil de colega, Cuiter, Moedas, Loja, Histórico, Perfil, Entrar e Administração (índice, ações do usuário, fechar edição). Ligas foi direto para o código, com as peças do Ranking. **Sem mockup ainda**: as outras áreas da Administração, Retrospectiva, imagens de compartilhamento e painéis de formulário.
+
+---
+
+## 7. Estados
+
+| Estado | Tratamento |
+|---|---|
+| Carregando | Linhas de `rejunte` no lugar do conteúdo, sem brilho animado. Botão em curso troca o texto ("Registrando") e mantém a largura |
+| Vazio | Uma frase e uma ação: "Ninguém registrou nesta rodada. Registrar cagada" |
+| Sequência zerada | Porta limpa e "Registre hoje para o primeiro risco" |
+| Erro de rede | Faixa no topo da folha com o que falhou e "Tentar de novo"; o que já carregou permanece |
+| Erro de campo | Mensagem abaixo do campo, em `ocupado`, dizendo como corrigir |
+| Sucesso | `Aviso` curto. Só o registro tem momento próprio |
+| Bloqueado | Motivo escrito no próprio botão |
+| Falha geral | Janela "Interditado", explicação e "Recarregar" |
+
+---
+
+## 8. Movimento
+
+Um momento forte: **o registro**.
+
+1. O pino gira 90° e a janela troca para "Ocupado" (cerca de 220 ms), junto com o som de descarga que já existe.
+2. O recibo desce do suporte (cerca de 420 ms).
+3. O risco do dia é traçado no recibo (cerca de 180 ms) e já está na porta quando ele fecha.
+
+O confete multicolorido sai: o recibo e o risco dizem a mesma coisa com material próprio.
+
+O resto só responde ao toque: painel sobe em 240 ms, reação cresce de leve, seletor troca sem deslizar. Nada anima sozinho em repouso, exceto o anel do cooldown, que acompanha o tempo real.
+
+Com "reduzir movimento" ligado, as trocas são imediatas. Tudo é feito com `Animated` do React Native. Vibração curta no trinco é opcional e exigiria uma dependência nativa.
+
+---
+
+## 9. Responsividade e acessibilidade
+
+- **360 dp**: valor em 40 em vez de 56, riscos em uma fileira até 15 dias. Rótulos das cinco abas cabem sem reduzir a fonte.
+- **390 a 430 dp**: referência dos mockups.
+- **Altura**: o trinco vai de 248 a 150 conforme a altura da tela, para o botão ficar sempre na primeira dobra. Conferido em 360 por 640.
+- **Tablet (iOS já permite)**: folha com no máximo 560 de largura, centralizada; parede ocupa toda a largura.
+- Largura por `useWindowDimensions`, no lugar de `Dimensions.get` fixo no carregamento.
+- **Toque**: mínimo de 44 por 44; botão principal com 58 de altura; linhas de 56 a 66.
+- **Fonte do sistema**: textos crescem até 1,3 sem cortar; números de placar, até 1,15.
+- **Leitor de tela**: o trinco é lido como estado ("Ocupado, faltam 8 minutos"); os riscos, como "12 dias seguidos"; cada ícone sem texto tem nome. A contagem não é anunciada a cada segundo.
+- **Cor nunca sozinha**: estado tem palavra; entrada e saída de moedas têm sinal; posição tem número.
+
+---
+
+## 10. Implementação
+
+Aprovada. Os itens 1 a 3 estão feitos; o 4 foi feito no navegador e falta em aparelho. No item 5, Ranking e Ligas estão prontos e esperam revisão.
+
+1. **Tokens**: `src/theme/` com cores dos dois temas, tipografia, espaço e raio. Fontes carregadas antes da primeira tela.
+2. **Componentes de base**, em `src/components/ui/`: os que Trono, Ranking e Ligas usam já existem. `Barras` e `Cracha` nascem com a primeira tela que precisar deles.
+3. **Tela representativa: Trono e Recibo.** Exercita quase todos os componentes e o fluxo central.
+4. **Revisão visual** no navegador e depois em aparelho: 360 dp, tela alta, dois temas, fonte ampliada. Pausa para aprovação.
+5. **Navegação e demais telas**: Ranking e Ligas, Moedas, Cuiter, Histórico, Perfil, Entrar, painéis, Retrospectiva, imagens, Administração.
+6. **Controle de qualidade** por tela, com a lista abaixo.
+
+Regras: regras de negócio e modelo de dados não mudam. Em `groupService`, a leitura de ligas passou a devolver a falha em vez de uma lista vazia, para a tela não dizer "Nenhuma liga ainda" sem conexão, e as mensagens usam "liga" no lugar de "grupo". Telas novas e antigas convivem durante a migração. Antes de cada etapa, consultar a documentação do Expo 58.
+
+**A verificar no aparelho**: teclado sobre o `Folheto` nos formulários de liga, voltar do Android dentro de uma liga, texto curvo do trinco em `react-native-svg` (alternativa: texto reto na janela), giro do pino, traço do risco no recibo, captura das imagens com as fontes novas.
+
+**Lista por tela**: hierarquia, consistência, legibilidade, alinhamento, espaço, tamanhos de tela, vazio, carregando, erro, acessibilidade e personalidade. Teste final: sem o nome do app, a tela ainda parece do PrivadIn? Se não, volta para o desenho.
+
+---
+
+## 11. Decisões em aberto
+
+| # | Decisão | Recomendação |
+|---|---|---|
+| 1 | Conceito "O banheiro da firma", com o trinco como assinatura | Aprovar. Riscos na porta já decididos |
+| 2 | Tema inicial | Claro para quem nunca escolheu; quem já escolheu mantém a escolha |
+| 3 | Cinco abas, sem menu lateral | Sim |
+| 4 | Confete trocado por recibo e risco | Sim |
+| 5 | Custo real no Cuiter, versão única, "sem" no lugar de "s", etiqueta de ambiente só em desenvolvimento | Corrigir durante o redesign, são defeitos de exibição |
+| 6 | Traduzir o app inteiro para inglês | Tarefa separada; até lá, o idioma só aparece onde funciona |
+| 7 | Ícone novo a partir do trinco, splash e tema "Sistema" | Próximo build das lojas, junto das capturas |
+| 8 | Versão web antiga (`/src`, no Firebase Hosting) | Fora de uso. O hosting pode receber uma prévia web do app novo, em canal separado |
+| 9 | Mesmo desempate no Trono e no Ranking | Feito: as duas telas buscam 60 pessoas (`TAMANHO_RANKING`) |
+| 10 | Horário comercial seguir a jornada da pessoa | Decisão de regra: altera conquistas. Fora do redesign, a menos que você peça |

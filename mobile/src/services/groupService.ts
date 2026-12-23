@@ -35,7 +35,7 @@ function assertGroupPayload(name: string, description: string) {
   const normalizedDescription = normalizeGroupDescription(description);
 
   if (!normalizedName) {
-    throw new Error("Informe o nome do grupo.");
+    throw new Error("Informe o nome da liga.");
   }
 
   return { name: normalizedName, description: normalizedDescription };
@@ -79,7 +79,7 @@ export async function createGroup(
   );
 
   if (!existing.empty || owner.ownedGroupId) {
-    throw new Error("Você já administra um grupo. Cada usuário pode criar apenas uma liga.");
+    throw new Error("Você já administra uma liga. Cada pessoa pode criar só uma.");
   }
 
   const [groupId, settingsSnapshot] = await Promise.all([
@@ -98,7 +98,7 @@ export async function createGroup(
     const freshUser = userSnapshot.data() as AppUser | undefined;
 
     if (freshUser?.ownedGroupId) {
-      throw new Error("Você já administra um grupo.");
+      throw new Error("Você já administra uma liga.");
     }
 
     transaction.set(doc(db, "groups", groupId), {
@@ -121,7 +121,7 @@ export async function createGroup(
 export async function joinGroup(user: AppUser, groupCode: string): Promise<string> {
   const code = groupCode.trim().toUpperCase();
   if (!code) {
-    throw new Error("Informe o código do grupo.");
+    throw new Error("Informe o código da liga.");
   }
 
   const groupRef = doc(db, "groups", code);
@@ -129,17 +129,17 @@ export async function joinGroup(user: AppUser, groupCode: string): Promise<strin
   await runTransaction(db, async (transaction) => {
     const snap = await transaction.get(groupRef);
     if (!snap.exists()) {
-      throw new Error(`Grupo com código "${code}" não foi encontrado.`);
+      throw new Error(`Nenhuma liga tem o código ${code}. Confira com quem mandou.`);
     }
 
     const groupData = snap.data() as RankingGroup;
     if (groupData.deletedAt) {
-      throw new Error("Este grupo foi desativado pelo administrador.");
+      throw new Error("Esta liga foi desativada por quem a administra.");
     }
 
     const memberIds = Array.isArray(groupData.memberIds) ? groupData.memberIds : [];
     if (memberIds.includes(user.uid)) {
-      throw new Error("Você já faz parte desta liga!");
+      throw new Error("Você já está nesta liga.");
     }
 
     const nextMemberIds = [...memberIds, user.uid];
@@ -164,7 +164,7 @@ export async function updateGroup(
   updates: { name: string; description: string }
 ): Promise<void> {
   if (actor.uid !== group.ownerId && actor.role !== "admin") {
-    throw new Error("Apenas o administrador do grupo pode editá-lo.");
+    throw new Error("Só quem administra a liga pode editá-la.");
   }
 
   const payload = assertGroupPayload(updates.name, updates.description);
@@ -180,7 +180,7 @@ export async function removeGroupMember(
   memberId: string
 ): Promise<void> {
   if (actor.uid !== group.ownerId && actor.role !== "admin") {
-    throw new Error("Apenas o administrador do grupo pode remover membros.");
+    throw new Error("Só quem administra a liga pode remover pessoas.");
   }
 
   if (memberId === group.ownerId) {
@@ -225,28 +225,23 @@ export async function deleteGroup(actor: AppUser, group: RankingGroup): Promise<
 }
 
 export async function getUserGroups(userId: string): Promise<RankingGroup[]> {
-  try {
-    const q = query(groupsRef, where("memberIds", "array-contains", userId));
-    const snap = await getDocs(q);
-    const groups: RankingGroup[] = [];
+  const q = query(groupsRef, where("memberIds", "array-contains", userId));
+  const snap = await getDocs(q);
+  const groups: RankingGroup[] = [];
 
-    snap.forEach((d) => {
-      const data = d.data();
-      if (!data.deletedAt) {
-        groups.push({ ...data, id: d.id } as RankingGroup);
-      }
-    });
+  snap.forEach((d) => {
+    const data = d.data();
+    if (!data.deletedAt) {
+      groups.push({ ...data, id: d.id } as RankingGroup);
+    }
+  });
 
-    // Order with owned group first, then by memberCount desc
-    return groups.sort((a, b) => {
-      if (a.ownerId === userId && b.ownerId !== userId) return -1;
-      if (b.ownerId === userId && a.ownerId !== userId) return 1;
-      return (b.memberCount || 0) - (a.memberCount || 0);
-    });
-  } catch (err) {
-    console.error("Erro ao buscar grupos do usuário:", err);
-    return [];
-  }
+  // Order with owned group first, then by memberCount desc
+  return groups.sort((a, b) => {
+    if (a.ownerId === userId && b.ownerId !== userId) return -1;
+    if (b.ownerId === userId && a.ownerId !== userId) return 1;
+    return (b.memberCount || 0) - (a.memberCount || 0);
+  });
 }
 
 export async function getGroupMembers(
@@ -255,29 +250,24 @@ export async function getGroupMembers(
 ): Promise<AppUser[]> {
   if (!memberIds || memberIds.length === 0) return [];
 
-  try {
-    // Firestore 'in' query allows up to 30 values
-    const chunkSize = 30;
-    const users: AppUser[] = [];
+  // Firestore 'in' query allows up to 30 values
+  const chunkSize = 30;
+  const users: AppUser[] = [];
 
-    for (let i = 0; i < memberIds.length; i += chunkSize) {
-      const chunk = memberIds.slice(i, i + chunkSize);
-      const q = query(usersRef, where(documentId(), "in", chunk));
-      const snap = await getDocs(q);
-      snap.forEach((d) => {
-        users.push({ uid: d.id, ...(d.data() as any) });
-      });
-    }
-
-    // Sort by selected mode: weeklyPoints or totalPoints descending
-    return users.sort((a, b) => {
-      const ptsA = (mode === "weekly" ? a.weeklyPoints : a.totalPoints) ?? 0;
-      const ptsB = (mode === "weekly" ? b.weeklyPoints : b.totalPoints) ?? 0;
-      if (ptsB !== ptsA) return ptsB - ptsA;
-      return (b.currentDailyStreak ?? 0) - (a.currentDailyStreak ?? 0);
+  for (let i = 0; i < memberIds.length; i += chunkSize) {
+    const chunk = memberIds.slice(i, i + chunkSize);
+    const q = query(usersRef, where(documentId(), "in", chunk));
+    const snap = await getDocs(q);
+    snap.forEach((d) => {
+      users.push({ uid: d.id, ...(d.data() as any) });
     });
-  } catch (err) {
-    console.error("Erro ao buscar membros do grupo:", err);
-    return [];
   }
+
+  // Sort by selected mode: weeklyPoints or totalPoints descending
+  return users.sort((a, b) => {
+    const ptsA = (mode === "weekly" ? a.weeklyPoints : a.totalPoints) ?? 0;
+    const ptsB = (mode === "weekly" ? b.weeklyPoints : b.totalPoints) ?? 0;
+    if (ptsB !== ptsA) return ptsB - ptsA;
+    return (b.currentDailyStreak ?? 0) - (a.currentDailyStreak ?? 0);
+  });
 }

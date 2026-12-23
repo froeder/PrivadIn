@@ -11,6 +11,8 @@ interface UserAvatarProps {
   backgroundColor?: string;
   textColor?: string;
   fontSize?: number;
+  /** Fonte da inicial. Sem ela, usa a do sistema em peso 900. */
+  fontFamily?: string;
 }
 
 export default function UserAvatar({
@@ -23,6 +25,7 @@ export default function UserAvatar({
   backgroundColor = "#1e293b",
   textColor = "#eab308",
   fontSize,
+  fontFamily,
 }: UserAvatarProps) {
   const [imageError, setImageError] = useState(false);
 
@@ -83,6 +86,7 @@ export default function UserAvatar({
       <Text
         style={[
           styles.text,
+          fontFamily ? { fontFamily, fontWeight: "normal" } : null,
           {
             color: displayBadge || isEmojiOrTextAvatar ? undefined : textColor,
             fontSize: displayBadge || isEmojiOrTextAvatar ? Math.round(size * 0.5) : calculatedFontSize,

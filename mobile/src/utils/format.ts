@@ -17,3 +17,20 @@ export function formatDecimal(
 export function formatPoopcoins(value: number): string {
   return formatNumber(Math.round(value));
 }
+
+/** 600 vira "10 min"; 4200 vira "1 h 10 min" */
+export function formatarDuracao(segundos: number): string {
+  const total = Math.max(0, Math.round(segundos));
+  const horas = Math.floor(total / 3600);
+  const minutos = Math.floor((total % 3600) / 60);
+  const partes = [horas > 0 ? `${horas} h` : "", minutos > 0 ? `${minutos} min` : ""].filter(Boolean);
+  return partes.length > 0 ? partes.join(" ") : `${total} s`;
+}
+
+export function formatarDias(dias: number): string {
+  return `${dias} ${dias === 1 ? "dia" : "dias"}`;
+}
+
+export function formatarPessoas(total: number): string {
+  return `${total} ${total === 1 ? "pessoa" : "pessoas"}`;
+}

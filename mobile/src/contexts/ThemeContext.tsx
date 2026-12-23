@@ -8,52 +8,14 @@ import React, {
 import { useColorScheme } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { AppTheme } from "../types";
+import { LUZ_ACESA, LUZ_APAGADA, type Cores } from "../theme/cores";
 
 export const THEME_STORAGE_KEY = "@privadin:appearance_theme";
-
-export interface ThemeColors {
-  background: string;
-  surface: string;
-  card: string;
-  border: string;
-  text: string;
-  textMuted: string;
-  accent: string;
-  accentLight: string;
-  danger: string;
-  success: string;
-}
-
-export const DARK_THEME_COLORS: ThemeColors = {
-  background: "#020617",
-  surface: "#0f172a",
-  card: "#1e293b",
-  border: "#334155",
-  text: "#f8fafc",
-  textMuted: "#94a3b8",
-  accent: "#eab308",
-  accentLight: "rgba(234, 179, 8, 0.15)",
-  danger: "#ef4444",
-  success: "#10b981",
-};
-
-export const LIGHT_THEME_COLORS: ThemeColors = {
-  background: "#f8fafc",
-  surface: "#ffffff",
-  card: "#f1f5f9",
-  border: "#cbd5e1",
-  text: "#0f172a",
-  textMuted: "#64748b",
-  accent: "#d97706",
-  accentLight: "rgba(217, 119, 6, 0.15)",
-  danger: "#dc2626",
-  success: "#059669",
-};
 
 export interface ThemeContextValue {
   theme: AppTheme;
   resolvedTheme: "dark" | "light";
-  colors: ThemeColors;
+  colors: Cores;
   setTheme: (nextTheme: AppTheme) => void;
   toggleTheme: () => void;
 }
@@ -62,24 +24,24 @@ export const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 function normalizeTheme(val?: string | null): AppTheme {
   if (val === "light" || val === "dark" || val === "system") return val;
-  return "dark"; // Default theme for PrivadIn
+  return "light"; // Quem nunca escolheu começa com a luz acesa
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const systemColorScheme = useColorScheme();
-  const [theme, setThemeState] = useState<AppTheme>("dark");
+  const [theme, setThemeState] = useState<AppTheme>("light");
   const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
-    AsyncStorage.getItem(THEME_STORAGE_KEY).then((stored) => {
-      if (isMounted) {
-        if (stored) {
-          setThemeState(normalizeTheme(stored));
-        }
-        setIsLoaded(true);
-      }
-    });
+    AsyncStorage.getItem(THEME_STORAGE_KEY)
+      .then((stored) => {
+        if (isMounted && stored) setThemeState(normalizeTheme(stored));
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (isMounted) setIsLoaded(true);
+      });
     return () => {
       isMounted = false;
     };
@@ -93,7 +55,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, [theme, systemColorScheme]);
 
   const colors = useMemo(() => {
-    return resolvedTheme === "light" ? LIGHT_THEME_COLORS : DARK_THEME_COLORS;
+    return resolvedTheme === "light" ? LUZ_ACESA : LUZ_APAGADA;
   }, [resolvedTheme]);
 
   const setTheme = useCallback((nextTheme: AppTheme) => {
@@ -116,6 +78,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     }),
     [theme, resolvedTheme, colors, setTheme, toggleTheme]
   );
+
+  // Evita abrir no tema errado e trocar logo em seguida
+  if (!isLoaded) return null;
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

@@ -194,9 +194,12 @@ export async function registerPoopLog(
   };
 }
 
+/** Trono e Ranking buscam a mesma quantidade: com limites diferentes, os empates mudavam o pódio. */
+export const TAMANHO_RANKING = 60;
+
 export async function getLeaderboard(
   mode: "weekly" | "overall" = "weekly",
-  top = 50
+  top = TAMANHO_RANKING
 ): Promise<AppUser[]> {
   try {
     const field = mode === "weekly" ? "weeklyPoints" : "totalPoints";

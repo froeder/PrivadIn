@@ -2,12 +2,10 @@ import React, { useState, useEffect } from "react";
 import {
   StyleSheet,
   View,
-  Text,
-  TouchableOpacity,
   ActivityIndicator,
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
-import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { listenAuthState, ensureUserProfile } from "./src/services/authService";
 import { onSnapshot, doc } from "firebase/firestore";
 import { db } from "./src/services/firebase";
@@ -27,6 +25,9 @@ import { syncReferral } from "./src/services/referralService";
 import ErrorBoundary from "./src/components/ErrorBoundary";
 import { listenAppSettings } from "./src/services/settingsService";
 import { ThemeProvider } from "./src/contexts/ThemeContext";
+import { useTheme } from "./src/hooks/useTheme";
+import { useFontes } from "./src/theme";
+import { Texto } from "./src/components/ui";
 import {
   registerForPushNotifications,
   configureForegroundNotifications,
@@ -35,6 +36,8 @@ import {
 configureForegroundNotifications();
 
 function MainApp() {
+  const { colors, resolvedTheme } = useTheme();
+  const fontesProntas = useFontes();
   const [firebaseUser, setFirebaseUser] = useState<any>(null);
   const [appUser, setAppUser] = useState<AppUser | null>(null);
   const [appSettings, setAppSettings] = useState<any>(null);
@@ -122,23 +125,27 @@ function MainApp() {
     }
   }, [pushUid]);
 
-  if (loading) {
+  // A parede é clara com a luz acesa, então a barra de status escurece
+  const estiloBarra = resolvedTheme === "light" ? "dark" : "light";
+
+  if (loading || !fontesProntas) {
     return (
-      <View style={styles.loadingContainer}>
-        <StatusBar style="light" />
-        <Text style={styles.loadingLogo}>🚽</Text>
-        <ActivityIndicator size="large" color="#eab308" />
-        <Text style={styles.loadingText}>Iniciando PrivadIn...</Text>
+      <View style={[styles.loadingContainer, { backgroundColor: colors.verdeAgua }]}>
+        <StatusBar style={estiloBarra} />
+        {fontesProntas ? <Texto estilo="numero">PrivadIn</Texto> : null}
+        <ActivityIndicator color={colors.tinta} accessibilityLabel="Abrindo o PrivadIn" />
       </View>
     );
   }
 
+  const dentro = Boolean(firebaseUser && appUser);
+
   return (
     <SafeAreaView
-      style={styles.safeArea}
-      edges={!firebaseUser || !appUser ? ["top", "left", "right"] : ["left", "right"]}
+      style={[styles.safeArea, dentro && { backgroundColor: colors.louca }]}
+      edges={dentro ? ["left", "right"] : ["top", "left", "right"]}
     >
-      <StatusBar style="light" />
+      <StatusBar style={dentro ? estiloBarra : "light"} />
 
       {!firebaseUser || !appUser ? (
         <LoginScreen
@@ -153,7 +160,6 @@ function MainApp() {
           currentUser={appUser}
           currentTab={currentTab}
           onTabChange={setCurrentTab}
-          onRefreshUser={() => loadUserData(firebaseUser)}
           edition={appSettings?.edition ?? 1}
         >
           <ErrorBoundary key={currentTab} fallbackTitle="Ops! Falha ao carregar esta tela.">
@@ -161,12 +167,6 @@ function MainApp() {
               <DashboardScreen
                 user={appUser}
                 onRefreshUser={() => loadUserData(firebaseUser)}
-                onNavigateToPoopcoins={() => setCurrentTab("poopcoins")}
-                onNavigateToCuiter={() => setCurrentTab("cuiter")}
-                onNavigateToAnalytics={() => {
-                  setAnalyticsMode("metrics");
-                  setCurrentTab("analytics");
-                }}
                 onNavigateToHistory={() => {
                   setAnalyticsMode("history");
                   setCurrentTab("analytics");
@@ -184,9 +184,7 @@ function MainApp() {
             )}
             {currentTab === "ranking" && (
               <RankingScreen
-                currentUserId={appUser.uid}
-                currentUser={appUser}
-                onNavigateToGroups={() => setCurrentTab("groups")}
+                user={appUser}
                 onRefreshUser={() => loadUserData(firebaseUser)}
               />
             )}
@@ -262,22 +260,8 @@ const styles = StyleSheet.create({
   },
   loadingContainer: {
     flex: 1,
-    backgroundColor: "#020617",
     justifyContent: "center",
     alignItems: "center",
-  },
-  loadingLogo: {
-    fontSize: 50,
-    marginBottom: 20,
-  },
-  loadingText: {
-    color: "#94a3b8",
-    fontSize: 14,
-    marginTop: 14,
-    fontWeight: "600",
-  },
-  mainContainer: {
-    flex: 1,
-    backgroundColor: "#020617",
+    gap: 16,
   },
 });
