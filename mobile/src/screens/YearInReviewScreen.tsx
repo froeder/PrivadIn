@@ -1,48 +1,48 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ActivityIndicator,
-  Animated,
   Modal,
-  Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TouchableOpacity,
   View,
   useWindowDimensions,
-  type GestureResponderEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   type ScrollViewInstance,
   type ViewInstance,
 } from "react-native";
+import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  CalendarDays,
-  Clock,
-  Coins,
-  Flame,
-  MessageCircle,
-  Share2,
-  Sparkles,
-  Trophy,
-  Wallet,
-  X,
-} from "lucide-react-native";
-import { AppUser } from "../types";
-import {
-  fetchYearInReview,
-  formatHourRange,
-  YearInReviewStats,
-  YEAR_IN_REVIEW_MONTHS_SHORT,
-} from "../services/yearInReviewService";
-import YearInReviewShareCard from "../components/YearInReviewShareCard";
+import { ArrowLeft, ArrowRight, X } from "lucide-react-native";
 import ErrorBoundary from "../components/ErrorBoundary";
-import { shareYearInReviewImage } from "../utils/yearInReviewShare";
+import {
+  ALTURA_HOLERITE,
+  ForaDaTela,
+  Holerite,
+  LARGURA_IMAGEM,
+  linhasDoHolerite,
+} from "../components/imagens";
+import {
+  PaginaDoAno,
+  paginasDoAno,
+  type ConteudoDaPagina,
+  type Medidas,
+} from "../components/retrospectiva";
+import { ALTURA_CABECALHO, Aviso, Botao, BotaoIcone, Texto, Trinco } from "../components/ui";
+import { ComLuzAcesa } from "../contexts/ThemeContext";
+import { useReduzirMovimento } from "../hooks/useReduzirMovimento";
+import { useTheme } from "../hooks/useTheme";
+import { fetchYearInReview, type YearInReviewStats } from "../services/yearInReviewService";
+import { ESPACO, LARGURA_MAXIMA_FOLHA, TOQUE_MINIMO } from "../theme";
+import type { AppUser } from "../types";
+import { compartilharAno } from "../utils/compartilhar";
 import { formatCurrency } from "../utils/currency";
-import { formatNumber, formatDecimal } from "../utils/format";
+import { loucaDe } from "../utils/loucas";
 
-const ACCENT = "#eab308";
+const RODAPE = 56;
+/** O que os textos de uma página ocupam, para o objeto dela caber na primeira dobra */
+const ALTURA_DO_TEXTO = 250;
+const ALTURA_BOTAO = 54;
+const ALTURA_AVISO = 96;
 
 interface YearInReviewScreenProps {
   visible: boolean;
@@ -51,614 +51,331 @@ interface YearInReviewScreenProps {
   year?: number;
 }
 
-interface Slide {
-  key: string;
-  background: string;
-  glow: string;
-  render: () => React.ReactNode;
-}
-
-function formatDay(date: Date | null): string {
-  if (!date) return "";
-  return new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "long" }).format(date);
-}
-
-function plural(n: number, singular: string, pluralForm: string): string {
-  return `${formatNumber(n)} ${n === 1 ? singular : pluralForm}`;
-}
-
-function Kicker({ children }: { children: React.ReactNode }) {
-  return <Text style={styles.kicker}>{children}</Text>;
-}
-
-function BigNumber({ value, unit }: { value: string; unit?: string }) {
+/** O ano da pessoa em uma volta pelo corredor: uma cabine por assunto. */
+export default function YearInReviewScreen({
+  visible,
+  user,
+  onClose,
+  year = new Date().getFullYear(),
+}: YearInReviewScreenProps) {
+  const reduzir = useReduzirMovimento();
   return (
-    <View style={styles.bigRow}>
-      <Text style={styles.bigNumber} numberOfLines={1} adjustsFontSizeToFit>
-        {value}
-      </Text>
-      {unit ? <Text style={styles.bigUnit}>{unit}</Text> : null}
-    </View>
-  );
-}
-
-function StatPill({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.pill}>
-      <Text style={styles.pillValue} numberOfLines={1} adjustsFontSizeToFit>
-        {value}
-      </Text>
-      <Text style={styles.pillLabel}>{label}</Text>
-    </View>
-  );
-}
-
-function MonthBars({ counts, highlight }: { counts: number[]; highlight: number | null }) {
-  const max = Math.max(1, ...counts);
-  return (
-    <View style={styles.monthBars}>
-      {counts.map((count, i) => (
-        <View key={i} style={styles.monthBarCol}>
-          <View style={styles.monthBarTrack}>
-            <View
-              style={[
-                styles.monthBarFill,
-                {
-                  height: `${Math.max(4, (count / max) * 100)}%`,
-                  backgroundColor: i === highlight ? ACCENT : "rgba(148, 163, 184, 0.35)",
-                },
-              ]}
-            />
-          </View>
-          <Text style={[styles.monthBarLabel, i === highlight && { color: ACCENT }]}>
-            {YEAR_IN_REVIEW_MONTHS_SHORT[i].charAt(0)}
-          </Text>
-        </View>
-      ))}
-    </View>
-  );
-}
-
-function buildSlides(stats: YearInReviewStats): Slide[] {
-  const slides: Slide[] = [];
-
-  slides.push({
-    key: "intro",
-    background: "#020617",
-    glow: "rgba(234, 179, 8, 0.25)",
-    render: () => (
-      <>
-        <Sparkles size={40} color={ACCENT} />
-        <Kicker>Retrospectiva PrivadIn</Kicker>
-        <Text style={styles.heroYear}>{stats.year}</Text>
-        <Text style={styles.title}>E aí, {stats.userName}!</Text>
-        <Text style={styles.body}>
-          {stats.hasEnoughData
-            ? "Preparamos um resumo do seu ano no trono. Toque para avançar."
-            : "Seu ano no trono foi discreto, mas a gente fez as contas mesmo assim. Toque para avançar."}
-        </Text>
-      </>
-    ),
-  });
-
-  if (!stats.hasEnoughData) {
-    slides.push({
-      key: "few",
-      background: "#0b1120",
-      glow: "rgba(20, 184, 166, 0.18)",
-      render: () => (
-        <>
-          <Text style={styles.emoji}>🫣</Text>
-          <Kicker>Um ano tímido</Kicker>
-          <BigNumber value={formatNumber(stats.totalLogs)} unit={stats.totalLogs === 1 ? "remunerada" : "remuneradas"} />
-          <Text style={styles.body}>
-            {stats.totalLogs === 0
-              ? `Nenhum registro em ${stats.year} ainda. Bora inaugurar o trono e voltar aqui no fim do ano?`
-              : `Poucos registros para tirar grandes conclusões. Registre mais sessões e a sua retrospectiva fica bem mais divertida.`}
-          </Text>
-          {stats.totalLogs > 0 ? (
-            <View style={styles.pillRow}>
-              <StatPill label="minutos" value={formatNumber(stats.totalMinutes)} />
-              <StatPill label="pago pela firma" value={formatCurrency(stats.totalEarned)} />
-            </View>
-          ) : null}
-        </>
-      ),
-    });
-  } else {
-    slides.push({
-      key: "total",
-      background: "#0b1120",
-      glow: "rgba(234, 179, 8, 0.2)",
-      render: () => (
-        <>
-          <Text style={styles.emoji}>💩</Text>
-          <Kicker>Em {stats.year} você registrou</Kicker>
-          <BigNumber value={formatNumber(stats.totalLogs)} unit="remuneradas" />
-          <Text style={styles.body}>
-            Foram {plural(stats.activeDays, "dia ativo", "dias ativos")} no trono.
-            {stats.firstLogDate ? ` A primeira do ano foi em ${formatDay(stats.firstLogDate)}.` : ""}
-          </Text>
-          <View style={styles.pillRow}>
-            <StatPill label="minutos no total" value={formatNumber(stats.totalMinutes)} />
-            <StatPill label="pontos" value={formatNumber(stats.totalPoints)} />
-          </View>
-        </>
-      ),
-    });
-
-    slides.push({
-      key: "money",
-      background: "#052e16",
-      glow: "rgba(34, 197, 94, 0.22)",
-      render: () => (
-        <>
-          <Wallet size={40} color="#4ade80" />
-          <Kicker>A firma pagou pelas suas pausas</Kicker>
-          <BigNumber value={formatCurrency(stats.totalEarned)} />
-          <Text style={styles.body}>
-            São {formatNumber(Math.round(stats.totalMinutes / 60))} horas de expediente muito bem
-            aproveitadas. Remuneradas levadas a sério.
-          </Text>
-        </>
-      ),
-    });
-
-    slides.push({
-      key: "session",
-      background: "#1e1b4b",
-      glow: "rgba(129, 140, 248, 0.25)",
-      render: () => (
-        <>
-          <Clock size={40} color="#a5b4fc" />
-          <Kicker>Sua sessão mais longa</Kicker>
-          <BigNumber value={formatDecimal(stats.longestSessionMinutes)} unit="min" />
-          <Text style={styles.body}>
-            {stats.longestSessionDate ? `Foi em ${formatDay(stats.longestSessionDate)}. ` : ""}
-            Em média, cada visita durou {formatDecimal(stats.averageMinutes)} minutos.
-          </Text>
-        </>
-      ),
-    });
-
-    slides.push({
-      key: "rhythm",
-      background: "#0c0a09",
-      glow: "rgba(234, 179, 8, 0.2)",
-      render: () => (
-        <>
-          <CalendarDays size={40} color={ACCENT} />
-          <Kicker>Seu mês mais produtivo</Kicker>
-          <Text style={styles.title}>{stats.topMonth?.name ?? "—"}</Text>
-          <Text style={styles.body}>
-            {stats.topMonth ? `${plural(stats.topMonth.count, "registro", "registros")} só nesse mês.` : ""}
-          </Text>
-          <MonthBars counts={stats.monthlyCounts} highlight={stats.topMonth?.index ?? null} />
-          <View style={styles.pillRow}>
-            <StatPill label="dia favorito" value={stats.topWeekday?.name ?? "—"} />
-            <StatPill
-              label="horário de pico"
-              value={stats.peakHour ? formatHourRange(stats.peakHour.hour) : "—"}
-            />
-          </View>
-        </>
-      ),
-    });
-
-    slides.push({
-      key: "streak",
-      background: "#431407",
-      glow: "rgba(249, 115, 22, 0.28)",
-      render: () => (
-        <>
-          <Flame size={44} color="#fb923c" />
-          <Kicker>Sua maior sequência</Kicker>
-          <BigNumber value={formatNumber(stats.longestStreak)} unit={stats.longestStreak === 1 ? "dia" : "dias seguidos"} />
-          <Text style={styles.body}>
-            {stats.busiestDay && stats.busiestDay.count > 1
-              ? `E o dia mais intenso foi ${formatDay(stats.busiestDay.date)}, com ${stats.busiestDay.count} visitas ao trono.`
-              : "Constância é tudo no trono."}
-          </Text>
-        </>
-      ),
-    });
-  }
-
-  if (stats.ranking.editionsPlayed > 0) {
-    const r = stats.ranking;
-    slides.push({
-      key: "ranking",
-      background: "#1c1917",
-      glow: "rgba(234, 179, 8, 0.3)",
-      render: () => (
-        <>
-          <Trophy size={44} color={ACCENT} />
-          <Kicker>No ranking semanal</Kicker>
-          <BigNumber value={r.bestRank ? `#${r.bestRank}` : "—"} unit="melhor posição" />
-          <Text style={styles.body}>
-            {r.wins > 0
-              ? `Você levou a coroa ${plural(r.wins, "vez", "vezes")}! 👑`
-              : r.podiums > 0
-              ? "Sem coroa ainda, mas o pódio já conhece você."
-              : "A coroa não veio, mas a competição foi honesta."}
-          </Text>
-          <View style={styles.pillRow}>
-            <StatPill label="edições disputadas" value={formatNumber(r.editionsPlayed)} />
-            <StatPill label="pódios" value={formatNumber(r.podiums)} />
-          </View>
-        </>
-      ),
-    });
-  }
-
-  if (stats.cuiter.posts > 0) {
-    const c = stats.cuiter;
-    slides.push({
-      key: "cuiter",
-      background: "#082f49",
-      glow: "rgba(56, 189, 248, 0.25)",
-      render: () => (
-        <>
-          <MessageCircle size={40} color="#7dd3fc" />
-          <Kicker>No Cuiter</Kicker>
-          <BigNumber value={formatNumber(c.posts)} unit={c.posts === 1 ? "cuite" : "cuites"} />
-          <View style={styles.pillRow}>
-            <StatPill label="reações recebidas" value={formatNumber(c.reactionsReceived)} />
-            <StatPill label="comentários" value={formatNumber(c.commentsReceived)} />
-          </View>
-          {c.topPost ? (
-            <View style={styles.quote}>
-              <Text style={styles.quoteLabel}>Seu cuite mais popular</Text>
-              <Text style={styles.quoteText} numberOfLines={4}>
-                “{c.topPost.message}”
-              </Text>
-            </View>
-          ) : null}
-        </>
-      ),
-    });
-  }
-
-  const p = stats.poopcoins;
-  if (p.minted > 0 || p.transfersSent > 0 || p.transfersReceived > 0) {
-    slides.push({
-      key: "poopcoins",
-      background: "#422006",
-      glow: "rgba(234, 179, 8, 0.3)",
-      render: () => (
-        <>
-          <Coins size={40} color={ACCENT} />
-          <Kicker>Poopcoins minerados</Kicker>
-          <BigNumber value={formatNumber(p.minted)} unit="🪙" />
-          <View style={styles.pillRow}>
-            <StatPill label="enviados" value={formatNumber(p.coinsSent)} />
-            <StatPill label="recebidos" value={formatNumber(p.coinsReceived)} />
-          </View>
-          {p.spentOnCuiter > 0 ? (
-            <Text style={styles.body}>E {formatNumber(p.spentOnCuiter)} viraram cuites. Dinheiro bem gasto.</Text>
-          ) : null}
-        </>
-      ),
-    });
-  }
-
-  return slides;
-}
-
-export default function YearInReviewScreen({ visible, user, onClose, year }: YearInReviewScreenProps) {
-  const { width } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
-  const scrollRef = useRef<ScrollViewInstance | null>(null);
-  const shareCardRef = useRef<ViewInstance | null>(null);
-  const fade = useRef(new Animated.Value(0)).current;
-
-  const [stats, setStats] = useState<YearInReviewStats | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [index, setIndex] = useState(0);
-  const [sharing, setSharing] = useState(false);
-
-  const targetYear = year ?? new Date().getFullYear();
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      setStats(await fetchYearInReview(user, targetYear));
-    } catch (err) {
-      console.error("Erro ao carregar retrospectiva:", err);
-      setError("Não foi possível carregar sua retrospectiva.");
-    } finally {
-      setLoading(false);
-    }
-    // Recarrega só quando abre ou muda o usuário/ano, não a cada snapshot do perfil
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user.uid, targetYear]);
-
-  useEffect(() => {
-    if (visible) {
-      setIndex(0);
-      load();
-    }
-  }, [visible, load]);
-
-  const slides = useMemo(() => {
-    if (!stats) return [];
-    const built = buildSlides(stats);
-    built.push({
-      key: "final",
-      background: "#020617",
-      glow: "rgba(234, 179, 8, 0.28)",
-      render: () => (
-        <>
-          <Kicker>Seu {stats.year} em um card</Kicker>
-          <View style={styles.finalCard}>
-            <Text style={styles.finalYear}>{stats.year}</Text>
-            <Text style={styles.finalName} numberOfLines={1}>
-              {stats.userName}
-            </Text>
-            <View style={styles.finalGrid}>
-              <StatPill label="remuneradas" value={formatNumber(stats.totalLogs)} />
-              <StatPill label="minutos" value={formatNumber(stats.totalMinutes)} />
-              <StatPill label="pago pela firma" value={formatCurrency(stats.totalEarned)} />
-              <StatPill label="maior sequência" value={`${stats.longestStreak}d`} />
-            </View>
-          </View>
-          <TouchableOpacity
-            style={styles.shareButton}
-            onPress={async () => {
-              setSharing(true);
-              try {
-                await shareYearInReviewImage(shareCardRef, stats);
-              } finally {
-                setSharing(false);
-              }
-            }}
-            disabled={sharing}
-            activeOpacity={0.85}
-          >
-            {sharing ? (
-              <ActivityIndicator color="#020617" />
-            ) : (
-              <>
-                <Share2 size={18} color="#020617" />
-                <Text style={styles.shareButtonText}>Compartilhar</Text>
-              </>
-            )}
-          </TouchableOpacity>
-          <TouchableOpacity onPress={onClose} style={styles.closeLink}>
-            <Text style={styles.closeLinkText}>Voltar para o app</Text>
-          </TouchableOpacity>
-        </>
-      ),
-    });
-    return built;
-  }, [stats, sharing, onClose]);
-
-  useEffect(() => {
-    fade.setValue(0);
-    Animated.timing(fade, { toValue: 1, duration: 450, useNativeDriver: true }).start();
-  }, [index, slides.length, fade]);
-
-  const goTo = useCallback(
-    (next: number) => {
-      if (next < 0 || next >= slides.length) return;
-      setIndex(next);
-      scrollRef.current?.scrollTo({ x: next * width, animated: true });
-    },
-    [slides.length, width]
-  );
-
-  const handleTap = (e: GestureResponderEvent) => {
-    if (e.nativeEvent.locationX < width / 3) goTo(index - 1);
-    else goTo(index + 1);
-  };
-
-  const handleScrollEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const next = Math.round(e.nativeEvent.contentOffset.x / width);
-    if (next !== index) setIndex(next);
-  };
-
-  const currentSlide = slides[index];
-
-  return (
-    <Modal visible={visible} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+    <Modal
+      visible={visible}
+      animationType={reduzir ? "none" : "slide"}
+      onRequestClose={onClose}
+      statusBarTranslucent
+      navigationBarTranslucent
+    >
       <ErrorBoundary onFechar={onClose}>
-      <View style={[styles.root, { backgroundColor: currentSlide?.background ?? "#020617" }]}>
-        {stats ? <YearInReviewShareCard ref={shareCardRef} stats={stats} /> : null}
-
-        {loading || !stats ? (
-          <View style={styles.center}>
-            {error ? (
-              <>
-                <Text style={styles.body}>{error}</Text>
-                <TouchableOpacity style={styles.shareButton} onPress={load}>
-                  <Text style={styles.shareButtonText}>Tentar de novo</Text>
-                </TouchableOpacity>
-                <TouchableOpacity onPress={onClose} style={styles.closeLink}>
-                  <Text style={styles.closeLinkText}>Fechar</Text>
-                </TouchableOpacity>
-              </>
-            ) : (
-              <>
-                <ActivityIndicator size="large" color={ACCENT} />
-                <Text style={[styles.body, { marginTop: 16 }]}>Fazendo as contas do seu ano no trono…</Text>
-              </>
-            )}
-          </View>
-        ) : (
-          <ScrollView
-            ref={scrollRef}
-            horizontal
-            pagingEnabled
-            showsHorizontalScrollIndicator={false}
-            onMomentumScrollEnd={handleScrollEnd}
-            bounces={false}
-          >
-            {slides.map((slide, i) => (
-              <Pressable
-                key={slide.key}
-                onPress={handleTap}
-                style={[styles.slide, { width, backgroundColor: slide.background }]}
-              >
-                <View style={[styles.glow, { backgroundColor: slide.glow }]} />
-                <View style={[styles.glowBottom, { backgroundColor: slide.glow }]} />
-                <Animated.View
-                  style={[
-                    styles.slideContent,
-                    { paddingTop: insets.top + 70, paddingBottom: insets.bottom + 40 },
-                    i === index && {
-                      opacity: fade,
-                      transform: [
-                        { translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) },
-                      ],
-                    },
-                  ]}
-                >
-                  {slide.render()}
-                </Animated.View>
-              </Pressable>
-            ))}
-          </ScrollView>
-        )}
-
-        <View style={[styles.topBar, { paddingTop: insets.top + 10 }]} pointerEvents="box-none">
-          <View style={styles.progressRow}>
-            {slides.map((s, i) => (
-              <View key={s.key} style={styles.progressTrack}>
-                <View style={[styles.progressFill, { width: i <= index ? "100%" : "0%" }]} />
-              </View>
-            ))}
-          </View>
-          <View style={styles.topRow}>
-            <Text style={styles.topLabel}>Retrospectiva {targetYear}</Text>
-            <TouchableOpacity
-              onPress={onClose}
-              hitSlop={12}
-              style={styles.closeButton}
-              accessibilityLabel="Fechar retrospectiva"
-            >
-              <X size={20} color="#f8fafc" />
-            </TouchableOpacity>
-          </View>
-        </View>
-      </View>
+        <Retrospectiva key={`${user.uid}-${year}`} user={user} ano={year} onFechar={onClose} />
       </ErrorBoundary>
     </Modal>
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1 },
-  center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 32 },
-  slide: { flex: 1, overflow: "hidden" },
-  slideContent: { flex: 1, paddingHorizontal: 28, justifyContent: "center", gap: 14 },
-  glow: {
+interface RetrospectivaProps {
+  user: AppUser;
+  ano: number;
+  onFechar: () => void;
+}
+
+function Retrospectiva({ user, ano, onFechar }: RetrospectivaProps) {
+  const { colors, resolvedTheme } = useTheme();
+  const insets = useSafeAreaInsets();
+  const janela = useWindowDimensions();
+  const reduzir = useReduzirMovimento();
+
+  const [dados, setDados] = useState<YearInReviewStats | null>(null);
+  const [falhou, setFalhou] = useState(false);
+  /** A altura do Modal, que no Android nem sempre é a da janela */
+  const [altura, setAltura] = useState(janela.height);
+  const [mes, setMes] = useState<number | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const [falhaNoEnvio, setFalhaNoEnvio] = useState(false);
+  const imagem = useRef<ViewInstance>(null);
+
+  // A conta usa o perfil de quando a tela abriu, e não refaz a cada mudança nele
+  const pessoa = useRef(user);
+  const montada = useRef(true);
+  const carregar = useCallback(async () => {
+    setFalhou(false);
+    try {
+      const resultado = await fetchYearInReview(pessoa.current, ano);
+      if (montada.current) setDados(resultado);
+    } catch (err) {
+      console.error("Erro ao carregar retrospectiva:", err);
+      if (montada.current) setFalhou(true);
+    }
+  }, [ano]);
+
+  useEffect(() => {
+    montada.current = true;
+    carregar();
+    return () => {
+      montada.current = false;
+    };
+  }, [carregar]);
+
+  const topo = insets.top + ALTURA_CABECALHO;
+  const rodape = Math.max(insets.bottom, ESPACO.p8) + RODAPE;
+  const alturaUtil = altura - topo - rodape;
+  const medidas: Medidas = {
+    pagina: janela.width,
+    altura,
+    util: Math.min(janela.width, LARGURA_MAXIMA_FOLHA) - ESPACO.p20 * 2,
+    objeto: Math.max(120, alturaUtil - ALTURA_DO_TEXTO),
+  };
+
+  const pager = useRef<ScrollViewInstance>(null);
+  const [indice, setIndice] = useState(0);
+  /** Para onde a rolagem automática está indo: um segundo toque conta a partir daqui */
+  const destino = useRef<number | null>(null);
+
+  const compartilhar = async () => {
+    if (!dados || enviando) return;
+    setEnviando(true);
+    setFalhaNoEnvio(false);
+    try {
+      await compartilharAno(imagem, dados);
+    } catch (err) {
+      console.error("Erro ao compartilhar retrospectiva:", err);
+      setFalhaNoEnvio(true);
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  const louca = loucaDe(user.themeColor).cor;
+
+  const abertura: ConteudoDaPagina = {
+    chave: "abertura",
+    parede: "verdeAgua",
+    objeto: (
+      <View style={estilos.trinco}>
+        <Trinco
+          estado={dados || falhou ? "livre" : "ocupado"}
+          palavra={dados ? String(ano) : undefined}
+          tamanho={Math.min(medidas.util, medidas.objeto, 320)}
+          rotulo={dados ? `Retrospectiva ${ano}` : undefined}
+        />
+      </View>
+    ),
+    corpo: falhou ? (
+      <>
+        <Texto estilo="titulo" accessibilityRole="header">
+          As contas não fecharam
+        </Texto>
+        <Texto>Não foi possível carregar sua retrospectiva. Confira a conexão e tente de novo.</Texto>
+        <Botao onPress={carregar} style={estilos.acao}>
+          Tentar de novo
+        </Botao>
+      </>
+    ) : dados ? (
+      <>
+        <Texto estilo="titulo" accessibilityRole="header">
+          {`Seu ano no trono, ${dados.userName}`}
+        </Texto>
+        <Texto>
+          {dados.hasEnoughData
+            ? "Quantas foram, quanto a firma pagou e onde você chegou no ranking."
+            : "Foi um ano discreto, mas as contas foram feitas mesmo assim."}
+        </Texto>
+        <Botao onPress={() => andar(1)} style={estilos.acao}>
+          Começar
+        </Botao>
+      </>
+    ) : (
+      <Texto estilo="titulo" accessibilityLiveRegion="polite">
+        Fazendo as contas do seu ano no trono
+      </Texto>
+    ),
+  };
+
+  const avisos = (falhaNoEnvio ? 1 : 0) + (dados?.faltou.length ? 1 : 0);
+  const sobra = alturaUtil - ALTURA_BOTAO - ESPACO.p16 * 3 - avisos * ALTURA_AVISO;
+  const escalaDoHolerite = Math.min(
+    medidas.util / LARGURA_IMAGEM,
+    Math.max(220, sobra) / ALTURA_HOLERITE,
+    1
+  );
+
+  const final = (dados: YearInReviewStats): ConteudoDaPagina => ({
+    chave: "holerite",
+    parede: louca,
+    objeto: (
+      <View
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel={[
+          `Holerite do trono de ${dados.userName}, ${dados.year}`,
+          `Pago pela firma, na teoria: ${formatCurrency(dados.totalEarned)}`,
+          ...linhasDoHolerite(dados).map(([nome, dado]) => `${nome}: ${dado}`),
+        ].join(". ")}
+        style={[
+          estilos.amostra,
+          {
+            width: LARGURA_IMAGEM * escalaDoHolerite,
+            height: ALTURA_HOLERITE * escalaDoHolerite,
+            borderColor: colors.tinta,
+          },
+        ]}
+      >
+        <View style={[estilos.reduzida, { transform: [{ scale: escalaDoHolerite }] }]}>
+          <ComLuzAcesa>
+            <Holerite ano={dados} parede={louca} />
+          </ComLuzAcesa>
+        </View>
+      </View>
+    ),
+    corpo: (
+      <>
+        {avisos > 0 ? (
+          <View style={estilos.avisos}>
+            {dados.faltou.length > 0 ? (
+              <Aviso onAcao={carregar}>{`Não carregou: ${dados.faltou.join(", ")}.`}</Aviso>
+            ) : null}
+            {falhaNoEnvio ? <Aviso>Não foi possível abrir o compartilhamento.</Aviso> : null}
+          </View>
+        ) : null}
+        <Botao onPress={compartilhar} ocupado={enviando}>
+          {enviando ? "Preparando" : "Compartilhar holerite"}
+        </Botao>
+      </>
+    ),
+  });
+
+  const paginas = dados
+    ? [abertura, ...paginasDoAno(dados, medidas, { mes, escolher: setMes }), final(dados)]
+    : [abertura];
+  const ultima = paginas.length - 1;
+
+  function andar(passo: -1 | 1) {
+    const proxima = (destino.current ?? indice) + passo;
+    if (proxima < 0 || proxima > ultima) return;
+    destino.current = proxima;
+    pager.current?.scrollTo({ x: proxima * medidas.pagina, animated: !reduzir });
+  }
+
+  const aoRolar = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const posicao = nativeEvent.contentOffset.x / medidas.pagina;
+    if (destino.current !== null && Math.abs(posicao - destino.current) < 0.02) {
+      destino.current = null;
+    }
+    const nova = Math.min(ultima, Math.max(0, Math.round(posicao)));
+    if (nova !== indice) setIndice(nova);
+  };
+
+  // Girar ou redimensionar muda a largura da página: a rolagem acompanha
+  const indiceAtual = useRef(indice);
+  indiceAtual.current = indice;
+  useEffect(() => {
+    destino.current = null;
+    pager.current?.scrollTo({ x: indiceAtual.current * medidas.pagina, animated: false });
+  }, [medidas.pagina]);
+
+  return (
+    <View
+      style={[estilos.tela, { backgroundColor: colors[paginas[indice]?.parede ?? "verdeAgua"] }]}
+      onLayout={(e) => setAltura(e.nativeEvent.layout.height)}
+    >
+      <StatusBar style={resolvedTheme === "light" ? "dark" : "light"} />
+      {dados ? (
+        <ForaDaTela ref={imagem} altura={ALTURA_HOLERITE}>
+          <Holerite ano={dados} parede={louca} />
+        </ForaDaTela>
+      ) : null}
+
+      <ScrollView
+        ref={pager}
+        horizontal
+        pagingEnabled
+        bounces={false}
+        showsHorizontalScrollIndicator={false}
+        scrollEventThrottle={16}
+        onScroll={aoRolar}
+        onScrollBeginDrag={() => {
+          destino.current = null;
+        }}
+      >
+        {paginas.map(({ chave, parede, objeto, corpo }, i) => (
+          <PaginaDoAno
+            key={chave}
+            parede={parede}
+            medidas={medidas}
+            aVista={i === indice}
+            topo={topo}
+            rodape={rodape}
+            objeto={objeto}
+            onTocar={andar}
+          >
+            {corpo}
+          </PaginaDoAno>
+        ))}
+      </ScrollView>
+
+      <View style={[estilos.cabecalho, { top: insets.top }]}>
+        <Texto estilo="secao" style={estilos.titulo} numberOfLines={1}>
+          {`Retrospectiva ${ano}`}
+        </Texto>
+        <BotaoIcone rotulo="Fechar retrospectiva" onPress={onFechar}>
+          <X size={24} color={colors.tinta} strokeWidth={2.25} />
+        </BotaoIcone>
+      </View>
+
+      {dados ? (
+        <View style={[estilos.rodape, { height: rodape }]}>
+          <BotaoIcone
+            rotulo="Página anterior"
+            onPress={() => andar(-1)}
+            desabilitado={indice === 0}
+          >
+            <ArrowLeft size={24} color={colors.tinta} strokeWidth={2.25} />
+          </BotaoIcone>
+          <Texto tabular accessibilityLiveRegion="polite">
+            {`${indice + 1} de ${paginas.length}`}
+          </Texto>
+          <BotaoIcone
+            rotulo="Próxima página"
+            onPress={() => andar(1)}
+            desabilitado={indice === ultima}
+          >
+            <ArrowRight size={24} color={colors.tinta} strokeWidth={2.25} />
+          </BotaoIcone>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const estilos = StyleSheet.create({
+  tela: { flex: 1, overflow: "hidden" },
+  cabecalho: {
     position: "absolute",
-    top: -120,
-    right: -120,
-    width: 340,
-    height: 340,
-    borderRadius: 170,
+    left: 0,
+    right: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    height: ALTURA_CABECALHO,
+    paddingLeft: ESPACO.p20,
+    paddingRight: ESPACO.p8,
   },
-  glowBottom: {
+  titulo: { flex: 1 },
+  rodape: {
     position: "absolute",
-    bottom: -160,
-    left: -120,
-    width: 320,
-    height: 320,
-    borderRadius: 160,
-    opacity: 0.5,
-  },
-  topBar: { position: "absolute", top: 0, left: 0, right: 0, paddingHorizontal: 14 },
-  progressRow: { flexDirection: "row", gap: 4 },
-  progressTrack: {
-    flex: 1,
-    height: 3,
-    borderRadius: 2,
-    backgroundColor: "rgba(248, 250, 252, 0.25)",
-    overflow: "hidden",
-  },
-  progressFill: { height: "100%", backgroundColor: "#f8fafc" },
-  topRow: {
+    left: 0,
+    right: 0,
+    bottom: 0,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginTop: 12,
+    paddingHorizontal: ESPACO.p8,
+    minHeight: TOQUE_MINIMO,
   },
-  topLabel: { color: "#e2e8f0", fontSize: 13, fontWeight: "800", letterSpacing: 0.5 },
-  closeButton: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(15, 23, 42, 0.55)",
-  },
-  kicker: {
-    color: ACCENT,
-    fontSize: 14,
-    fontWeight: "800",
-    letterSpacing: 1.5,
-    textTransform: "uppercase",
-  },
-  heroYear: { color: "#f8fafc", fontSize: 104, fontWeight: "900", lineHeight: 112 },
-  title: { color: "#f8fafc", fontSize: 38, fontWeight: "900" },
-  body: { color: "#cbd5e1", fontSize: 17, lineHeight: 25, fontWeight: "600" },
-  emoji: { fontSize: 52 },
-  bigRow: { flexDirection: "row", alignItems: "flex-end", flexWrap: "wrap", gap: 10 },
-  bigNumber: { color: "#f8fafc", fontSize: 76, fontWeight: "900", lineHeight: 84, maxWidth: "100%" },
-  bigUnit: { color: ACCENT, fontSize: 22, fontWeight: "800", marginBottom: 14 },
-  pillRow: { flexDirection: "row", gap: 10, marginTop: 6 },
-  pill: {
-    flex: 1,
-    minWidth: "45%",
-    paddingVertical: 14,
-    paddingHorizontal: 14,
-    borderRadius: 16,
-    backgroundColor: "rgba(15, 23, 42, 0.6)",
-    borderWidth: 1,
-    borderColor: "rgba(234, 179, 8, 0.25)",
-  },
-  pillValue: { color: ACCENT, fontSize: 22, fontWeight: "900" },
-  pillLabel: { color: "#94a3b8", fontSize: 12, fontWeight: "700", marginTop: 2 },
-  monthBars: { flexDirection: "row", height: 120, gap: 5, marginTop: 8 },
-  monthBarCol: { flex: 1, alignItems: "center" },
-  monthBarTrack: { flex: 1, width: "100%", justifyContent: "flex-end" },
-  monthBarFill: { width: "100%", borderRadius: 4 },
-  monthBarLabel: { color: "#64748b", fontSize: 11, fontWeight: "800", marginTop: 4 },
-  quote: {
-    marginTop: 8,
-    padding: 16,
-    borderRadius: 16,
-    backgroundColor: "rgba(15, 23, 42, 0.6)",
-    borderLeftWidth: 3,
-    borderLeftColor: "#7dd3fc",
-  },
-  quoteLabel: { color: "#7dd3fc", fontSize: 12, fontWeight: "800", marginBottom: 6 },
-  quoteText: { color: "#f8fafc", fontSize: 16, fontWeight: "600", lineHeight: 23 },
-  finalCard: {
-    padding: 20,
-    borderRadius: 24,
-    backgroundColor: "#0f172a",
-    borderWidth: 1,
-    borderColor: "rgba(234, 179, 8, 0.35)",
-  },
-  finalYear: { color: ACCENT, fontSize: 56, fontWeight: "900", lineHeight: 62 },
-  finalName: { color: "#f8fafc", fontSize: 20, fontWeight: "800", marginBottom: 14 },
-  finalGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  shareButton: {
-    marginTop: 10,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: ACCENT,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingHorizontal: 24,
-  },
-  shareButtonText: { color: "#020617", fontSize: 16, fontWeight: "900" },
-  closeLink: { alignSelf: "center", padding: 10 },
-  closeLinkText: { color: "#94a3b8", fontSize: 14, fontWeight: "700" },
+  trinco: { alignItems: "center" },
+  acao: { marginTop: ESPACO.p8 },
+  // O Aviso já traz a margem da folha
+  avisos: { marginHorizontal: -ESPACO.p20 },
+  amostra: { alignSelf: "center", overflow: "hidden", borderWidth: 1.5 },
+  reduzida: { width: LARGURA_IMAGEM, height: ALTURA_HOLERITE, transformOrigin: "top left" },
 });

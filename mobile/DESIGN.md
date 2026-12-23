@@ -1,6 +1,6 @@
 # PrivadIn mobile: design
 
-Estado: **aprovado, em implementação**. Prontos: tokens, componentes de base, barra de cinco abas, Trono, Recibo, Ranking, Ligas, Moedas, o envio de poopcoins, Cuiter, Histórico, Perfil, o perfil de colega, Entrar, Notificações e a tela de falha. As outras telas ainda têm o visual antigo, sob o cabeçalho novo. Este arquivo vale para `/mobile`; a versão web antiga em `/src` saiu de uso e está fora do escopo.
+Estado: **aprovado, em implementação**. Prontos: tokens, componentes de base, barra de cinco abas, Trono, Recibo, Ranking, Ligas, Moedas, o envio de poopcoins, Cuiter, Histórico, Perfil, o perfil de colega, Entrar, Notificações, a tela de falha, a Retrospectiva e as imagens de compartilhar. Só a Administração ainda tem o visual antigo, sob o cabeçalho novo. Este arquivo vale para `/mobile`; a versão web antiga em `/src` saiu de uso e está fora do escopo.
 
 Mockups: https://claude.ai/artifact/6ddrFKhnnSTJJpFb4J7b9c (privado). Os dados que aparecem neles são exemplos.
 
@@ -281,6 +281,8 @@ Séria no tom, absurda no assunto. O vocabulário atual fica: "Registrar cagada"
 | `Picote` e `Serrilha` | Linha de destacar e fim cortado do papel; no Recibo e no Cuiter | Bordas de card |
 | `Moeda` | A poopcoin em latão, igual nos dois temas | Emojis de moeda |
 | `Recibo` | Papel com valores do registro | `PoopRewardModal` |
+| `Holerite` | O ano inteiro em um papel; última página da Retrospectiva e imagem enviada | `YearInReviewShareCard` |
+| `ImagemRanking` | Portas e lista na imagem enviada | `RankingShareCard` |
 | `Cracha` | Identidade e edições vencidas, pendurado na parede com a louça da pessoa | Cabeçalho do perfil |
 | `Comunicado` | Aviso da diretoria | Banner de anúncio |
 | `Folheto` | Painel inferior para formulários e confirmação | Modais centrais |
@@ -420,11 +422,32 @@ Cada área abre em uma página sobre o índice, que continua na mesma posição.
 - **Fechar edição**: diz o que acontece em quatro passos e mantém a confirmação por palavra ("RESETAR"). O botão só libera com a palavra certa.
 - As regras atuais ficam: ninguém bane nem rebaixa a si mesmo.
 
-**Retrospectiva.** Cada slide é uma louça, com um número grande e, quando houver contagem, riscos ou barras.
+**Retrospectiva.** Uma volta pelo corredor, com uma cabine por assunto. Cada página tem a louça do ambiente de que fala, um objeto do app em tamanho de parede e, sempre no mesmo lugar, o número com o que ele conta.
 
-**Imagens para compartilhar.** Mesma identidade, 540 px, mesma função de altura. A captura precisa esperar as fontes.
+| Página | Louça | Objeto |
+|---|---|---|
+| Abertura | Verde-água | Trinco: "Ocupado" enquanto as contas são feitas, depois gira e a janela mostra o ano |
+| Total do ano | Lilás | Placa de banheiro com o trono. Sem registros, a porta vaga |
+| Pago pela firma | Azul-corporativo | Um quadro por expediente de 8 horas passado no trono |
+| Sessão mais longa | Telha | A mais longa e a média, na mesma régua |
+| Mês mais ativo | Lilás | Barras dos 12 meses; tocar em uma troca a leitura |
+| Maior sequência | Verde-água | Os riscos, ampliados |
+| Ranking | Azul-piscina | A porta da melhor posição; em primeiro, com a plaquinha da edição |
+| Cuiter | Rosa | O post mais popular em um pedaço do papel |
+| Poopcoins | Caramelo | A moeda |
+| Holerite | A louça da pessoa | O papel que vai na imagem, igual ao que será enviado |
 
-Telas com mockup: Trono (livre, ocupado, escuro), Recibo, Ranking (claro, escuro, começo da semana), perfil de colega, Cuiter, Moedas, Loja, Histórico, Perfil, Entrar e Administração (índice, ações do usuário, fechar edição). Ligas foi direto para o código, com as peças do Ranking. **Sem mockup ainda**: as outras áreas da Administração, Retrospectiva, imagens de compartilhamento e painéis de formulário.
+- Avança e volta pelas setas, pelo toque na parede (o terço esquerdo volta) ou arrastando. "3 de 10" fica entre as setas, no lugar da barra de progresso de stories.
+- Páginas sem dados não aparecem. Com menos de 3 registros, saem também as do valor, da sessão mais longa, do mês e da sequência.
+- Se os registros do ano não carregarem, a tela diz isso e tenta de novo; antes, dizia "nenhum registro". Se faltar só ranking, Cuiter ou poopcoins, a última página avisa o que não carregou.
+
+**Imagens para compartilhar.** 540 pontos de largura, em `src/components/imagens/`. Sempre com a luz acesa, seja qual for o tema de quem envia, e com texto de tamanho fixo.
+
+- **Ranking**: três portas, do 4º ao 10º em lista, o trinco como marca. Usa o nome que aparece no app, e não o completo, e nenhuma foto. Quem está com zero não entra. A linha de quem envia fica marcada, sem "você", porque quem lê é outra pessoa. A aba Geral gera a imagem do ranking geral; antes, saía como semanal, com os pontos da semana na ordem do total.
+- **Holerite do trono**: valor pago pela firma, sessões, tempo, mês mais ativo, melhor posição e maior sequência.
+- Sem captura de imagem, como no navegador, vai o texto. Se nem ele abrir, a tela avisa.
+
+Telas com mockup: Trono (livre, ocupado, escuro), Recibo, Ranking (claro, escuro, começo da semana), perfil de colega, Cuiter, Moedas, Loja, Histórico, Perfil, Entrar e Administração (índice, ações do usuário, fechar edição). Ligas, Notificações, Retrospectiva e as imagens foram direto para o código, com as peças que já existiam. **Sem mockup ainda**: as outras áreas da Administração.
 
 ---
 
@@ -477,7 +500,7 @@ Com "reduzir movimento" ligado, as trocas são imediatas e o rolo do Cuiter não
 
 ## 10. Implementação
 
-Aprovada. Os itens 1 a 3 estão feitos; o 4 foi feito no navegador e falta em aparelho. No item 5, Ranking, Ligas, Moedas, o envio, Cuiter, Histórico, Perfil, o perfil de colega, Entrar, Notificações e a tela de falha estão aprovados.
+Aprovada. Os itens 1 a 3 estão feitos; o 4 foi feito no navegador e falta em aparelho. No item 5, Ranking, Ligas, Moedas, o envio, Cuiter, Histórico, Perfil, o perfil de colega, Entrar, Notificações, a tela de falha, a Retrospectiva e as imagens estão aprovados.
 
 1. **Tokens**: `src/theme/` com cores dos dois temas, tipografia, espaço e raio. Fontes carregadas antes da primeira tela.
 2. **Componentes de base**, em `src/components/ui/`: os que Trono, Ranking, Ligas, Moedas, Cuiter, Histórico e Perfil usam já existem. `Cracha` fica em `src/components/perfil/`.
@@ -486,9 +509,9 @@ Aprovada. Os itens 1 a 3 estão feitos; o 4 foi feito no navegador e falta em ap
 5. **Navegação e demais telas**: Ranking e Ligas, Moedas, Cuiter, Histórico, Perfil, Entrar, painéis, Retrospectiva, imagens, Administração.
 6. **Controle de qualidade** por tela, com a lista abaixo.
 
-Regras: regras de negócio e modelo de dados não mudam. Em `groupService`, a leitura de ligas passou a devolver a falha em vez de uma lista vazia, para a tela não dizer "Nenhuma liga ainda" sem conexão, e as mensagens usam "liga" no lugar de "grupo". Em `poopcoinService`, os dois ouvintes do extrato avisam quando falham, pelo mesmo motivo, e quatro mensagens de erro foram reescritas; preços, limites e gravações são os mesmos. Em `cuiterService`, responder a um post falhava sempre, porque a transação lia o post depois de gravar, e o Firestore recusa essa ordem; a leitura passou para o começo. Em `authService`, o app criava o perfil assim que a conta nascia, antes de o cadastro gravar o apelido: ficava o começo do e-mail como nome público, e um apelido repetido deixava um perfil órfão no ranking. Agora a sessão só conta como entrada quando o cadastro ou a troca de senha termina. As falhas de entrada ganharam um `codigo`, que a tela traduz. O aceite obrigatório de uma nova versão dos termos no login nunca aparecia, porque o app abria antes, e a cobrança está desligada em `TERMS_ENFORCEMENT_ENABLED`; saiu da tela. Em `usePoopNotifications`, os ouvintes eram refeitos a cada mudança no próprio perfil, inclusive saldo e pontos, e o que chegava nesse intervalo se perdia; agora só a troca de conta os refaz. As leituras do perfil de colega, dos posts, das sessões e da edição também avisam quando falham, em `cuiterService`, `poopService` e `editionService`. Em `poopService`, as contas de desconto e de taxa saíram para funções que a tela também usa; as regras são as mesmas. Telas novas e antigas convivem durante a migração. Antes de cada etapa, consultar a documentação do Expo 58.
+Regras: regras de negócio e modelo de dados não mudam. Em `groupService`, a leitura de ligas passou a devolver a falha em vez de uma lista vazia, para a tela não dizer "Nenhuma liga ainda" sem conexão, e as mensagens usam "liga" no lugar de "grupo". Em `poopcoinService`, os dois ouvintes do extrato avisam quando falham, pelo mesmo motivo, e quatro mensagens de erro foram reescritas; preços, limites e gravações são os mesmos. Em `cuiterService`, responder a um post falhava sempre, porque a transação lia o post depois de gravar, e o Firestore recusa essa ordem; a leitura passou para o começo. Em `authService`, o app criava o perfil assim que a conta nascia, antes de o cadastro gravar o apelido: ficava o começo do e-mail como nome público, e um apelido repetido deixava um perfil órfão no ranking. Agora a sessão só conta como entrada quando o cadastro ou a troca de senha termina. As falhas de entrada ganharam um `codigo`, que a tela traduz. O aceite obrigatório de uma nova versão dos termos no login nunca aparecia, porque o app abria antes, e a cobrança está desligada em `TERMS_ENFORCEMENT_ENABLED`; saiu da tela. Em `yearInReviewService` e `editionService`, a falha ao buscar os dados do ano sobe para a tela. Em `usePoopNotifications`, os ouvintes eram refeitos a cada mudança no próprio perfil, inclusive saldo e pontos, e o que chegava nesse intervalo se perdia; agora só a troca de conta os refaz. As leituras do perfil de colega, dos posts, das sessões e da edição também avisam quando falham, em `cuiterService`, `poopService` e `editionService`. Em `poopService`, as contas de desconto e de taxa saíram para funções que a tela também usa; as regras são as mesmas. Telas novas e antigas convivem durante a migração. Antes de cada etapa, consultar a documentação do Expo 58.
 
-**A verificar no aparelho**: teclado sobre o `Folheto` nos formulários de liga, no envio e ao escrever no Cuiter, seletor de Moedas preso no topo ao rolar, voltar do Android dentro de uma liga, recorte da foto (galeria, câmera e arraste dentro do `Folheto`), voltar do Android dentro das áreas do Perfil, no perfil de colega e na disputa, gorjeta a partir do perfil de colega no iOS (o envio abre depois que a tela fecha), teclado e senha sugerida pelo celular em Entrar, lista longa de notificações rolando dentro do `Folheto`, teclado de senha, texto curvo do trinco em `react-native-svg` (alternativa: texto reto na janela), giro do pino, traço do risco no recibo, captura das imagens com as fontes novas.
+**A verificar no aparelho**: teclado sobre o `Folheto` nos formulários de liga, no envio e ao escrever no Cuiter, seletor de Moedas preso no topo ao rolar, voltar do Android dentro de uma liga, recorte da foto (galeria, câmera e arraste dentro do `Folheto`), voltar do Android dentro das áreas do Perfil, no perfil de colega e na disputa, gorjeta a partir do perfil de colega no iOS (o envio abre depois que a tela fecha), teclado e senha sugerida pelo celular em Entrar, lista longa de notificações rolando dentro do `Folheto`, teclado de senha, texto curvo do trinco em `react-native-svg` (alternativa: texto reto na janela), giro do pino, traço do risco no recibo, captura das imagens de compartilhar (fontes, texto curvo do trinco, tamanho do arquivo), arrastar entre as páginas da Retrospectiva.
 
 **Lista por tela**: hierarquia, consistência, legibilidade, alinhamento, espaço, tamanhos de tela, vazio, carregando, erro, acessibilidade e personalidade. Teste final: sem o nome do app, a tela ainda parece do PrivadIn? Se não, volta para o desenho.
 

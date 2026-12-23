@@ -96,24 +96,19 @@ export async function getEditionsMap(editionNumbers: number[]): Promise<Map<numb
  * Busca o histórico de todas as edições salvas ordenadas da mais recente para a mais antiga.
  */
 export async function getAllEditions(maxCount: number = 50): Promise<EditionRecord[]> {
-  try {
-    const q = query(editionsRef, orderBy("edition", "desc"), limit(maxCount));
-    const snap = await getDocs(q);
-    return snap.docs.map((d) => {
-      const data = d.data() as EditionRecord;
-      const num = Number(data.edition ?? d.id);
-      return {
-        ...data,
-        id: d.id,
-        edition: num,
-        romanEdition: data.romanEdition || toRoman(num),
-        title: data.title || `Edição ${toRoman(num)}`,
-        competitors: Array.isArray(data.competitors) ? data.competitors : [],
-        winners: Array.isArray(data.winners) ? data.winners : [],
-      };
-    });
-  } catch (err) {
-    console.warn("[editionService] Erro ao buscar lista de edições:", err);
-    return [];
-  }
+  const q = query(editionsRef, orderBy("edition", "desc"), limit(maxCount));
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => {
+    const data = d.data() as EditionRecord;
+    const num = Number(data.edition ?? d.id);
+    return {
+      ...data,
+      id: d.id,
+      edition: num,
+      romanEdition: data.romanEdition || toRoman(num),
+      title: data.title || `Edição ${toRoman(num)}`,
+      competitors: Array.isArray(data.competitors) ? data.competitors : [],
+      winners: Array.isArray(data.winners) ? data.winners : [],
+    };
+  });
 }

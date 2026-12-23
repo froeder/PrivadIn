@@ -7,10 +7,10 @@ import { fetchAppSettings } from "../services/authService";
 import { useShell } from "../contexts/ShellContext";
 import { useTheme } from "../hooks/useTheme";
 import { ESPACO } from "../theme";
-import { prazoDaRodada, type ModoRanking } from "../utils/placar";
-import { shareWeeklyRankingImage } from "../utils/weeklyRankingShare";
+import { montarPlacar, prazoDaRodada, type ModoRanking } from "../utils/placar";
+import { compartilharRanking } from "../utils/compartilhar";
 import { Classificacao, TopoRanking, resumoDaTurma } from "../components/ranking";
-import RankingShareCard from "../components/RankingShareCard";
+import { alturaDoRanking, ForaDaTela, ImagemRanking } from "../components/imagens";
 import TransferPoopcoinsModal from "../components/TransferPoopcoinsModal";
 import UserProfileModal from "../components/UserProfileModal";
 import { Abas, Aviso, Botao, BotaoIcone, Campo, Texto, Vazio, type Opcao } from "../components/ui";
@@ -39,7 +39,9 @@ export default function RankingScreen({ user, onRefreshUser }: RankingScreenProp
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [tipRecipientUser, setTipRecipientUser] = useState<AppUser | null>(null);
   const [sharing, setSharing] = useState(false);
-  const shareCardRef = useRef<ViewInstance>(null);
+  const [falhaNoEnvio, setFalhaNoEnvio] = useState(false);
+  const imagem = useRef<ViewInstance>(null);
+  const { colocados } = montarPlacar(leaders, mode);
 
   const geralVisivel = appSettings?.overallRankingVisible !== false;
 
@@ -75,13 +77,18 @@ export default function RankingScreen({ user, onRefreshUser }: RankingScreenProp
   const handleShareRanking = async () => {
     if (sharing || leaders.length === 0) return;
     setSharing(true);
+    setFalhaNoEnvio(false);
     try {
-      await shareWeeklyRankingImage(shareCardRef, {
-        users: leaders,
-        edition: edicao,
-        currentUserId: user.uid,
-        announcement: appSettings?.competitionAnnouncement,
+      await compartilharRanking(imagem, {
+        colocados,
+        modo: mode,
+        edicao,
+        uidAtual: user.uid,
+        comunicado: appSettings?.competitionAnnouncement,
       });
+    } catch (err) {
+      console.error("Erro ao compartilhar ranking:", err);
+      setFalhaNoEnvio(true);
     } finally {
       setSharing(false);
     }
@@ -89,17 +96,16 @@ export default function RankingScreen({ user, onRefreshUser }: RankingScreenProp
 
   return (
     <View style={[estilos.tela, { backgroundColor: colors.louca }]}>
-      <RankingShareCard
-        ref={shareCardRef}
-        users={leaders}
-        edition={edicao}
-        currentUserId={user.uid}
-      />
+      <ForaDaTela ref={imagem} altura={alturaDoRanking(colocados.length)}>
+        <ImagemRanking colocados={colocados} modo={mode} edicao={edicao} uidAtual={user.uid} />
+      </ForaDaTela>
       <TopoRanking
         atual="ranking"
         aviso={
           falhou && leaders.length > 0 ? (
             <Aviso onAcao={fetchLeaders}>Não foi possível atualizar o ranking.</Aviso>
+          ) : falhaNoEnvio ? (
+            <Aviso onAcao={handleShareRanking}>Não foi possível abrir o compartilhamento.</Aviso>
           ) : null
         }
         acoes={

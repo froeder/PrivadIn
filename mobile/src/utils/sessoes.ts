@@ -46,7 +46,7 @@ export interface Mes {
   ganho: number;
 }
 
-const NOMES_DOS_MESES = [
+export const NOMES_DOS_MESES = [
   "Janeiro",
   "Fevereiro",
   "Março",
