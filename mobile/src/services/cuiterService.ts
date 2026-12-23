@@ -296,7 +296,9 @@ export async function togglePostReaction(
 
 export async function fetchUserCuiterPosts(
   userId: string,
-  limitCount = 10
+  limitCount = 10,
+  /** Sem ele, uma falha é igual a não ter posts */
+  onErro?: () => void
 ): Promise<CuiterPost[]> {
   try {
     const q = query(
@@ -312,11 +314,16 @@ export async function fetchUserCuiterPosts(
     } as CuiterPost));
   } catch (error) {
     console.error("Erro ao buscar posts do usuário:", error);
+    onErro?.();
     return [];
   }
 }
 
-export async function fetchUserProfile(userId: string): Promise<AppUser | null> {
+export async function fetchUserProfile(
+  userId: string,
+  /** Sem ele, uma falha é igual a não existir */
+  onErro?: () => void
+): Promise<AppUser | null> {
   try {
     const snap = await getDoc(doc(db, "users", userId));
     if (!snap.exists()) return null;
@@ -326,6 +333,7 @@ export async function fetchUserProfile(userId: string): Promise<AppUser | null> 
     } as AppUser;
   } catch (error) {
     console.error("Erro ao buscar perfil do usuário:", error);
+    onErro?.();
     return null;
   }
 }

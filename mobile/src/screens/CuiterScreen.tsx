@@ -24,6 +24,7 @@ import { useRecado } from "../hooks/useRecado";
 import { useTheme } from "../hooks/useTheme";
 import { ESPACO, FONTE } from "../theme";
 import { mensagemDe } from "../utils/erros";
+import { foraDoLeitor } from "../utils/leitor";
 import { nomeDe, nomeQuebravel } from "../utils/placar";
 import {
   Conversa,
@@ -328,13 +329,7 @@ export default function CuiterScreen({
 
   return (
     <View style={[estilos.tela, { backgroundColor: colors.rosa }]}>
-      <View
-        style={estilos.feed}
-        // A conversa cobre o feed: o leitor de tela só deve ver a conversa
-        importantForAccessibility={aberta ? "no-hide-descendants" : "auto"}
-        accessibilityElementsHidden={Boolean(aberta)}
-        aria-hidden={Boolean(aberta)}
-      >
+      <View style={estilos.feed} {...foraDoLeitor(Boolean(aberta))}>
         <Cabecalho titulo="Cuiter" />
         {aberta ? null : aviso}
         <Rolo rolagem={rolagem} gasto={gasto} />

@@ -19,6 +19,7 @@ const DEGRAU = 24;
 const LARGURA_MAXIMA = 400;
 
 interface PortaProps {
+  /** Repete quando há empate em uma edição encerrada */
   posicao: number;
   colocado?: Colocado;
   modo: ModoRanking;
@@ -156,14 +157,15 @@ export default function Podio({ colocados, modo, uidAtual, semDados, onAbrir }: 
     <View style={estilos.fileira}>
       {[2, 1, 3].map((posicao) => {
         const colocado = colocados[posicao - 1];
+        const lugar = colocado?.posicao ?? posicao;
         return (
           <Porta
             key={posicao}
-            posicao={posicao}
+            posicao={lugar}
             colocado={colocado}
             modo={modo}
             souEu={Boolean(uidAtual) && colocado?.pessoa.uid === uidAtual}
-            altura={alturas[posicao]}
+            altura={alturas[lugar]}
             semDados={semDados}
             onMedir={(altura) =>
               setMedidas((antes) =>

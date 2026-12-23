@@ -1,5 +1,6 @@
 import type { PoopLog } from "../types";
 import { parseLogDate } from "./analytics";
+import { formatarQuando } from "./date";
 
 /** Registros antigos podem não ter duração nem valor; estes são os mesmos padrões dos cálculos. */
 const DURACAO_PADRAO = 600;
@@ -23,6 +24,11 @@ export function pontosDe(log: PoopLog): number {
 
 export function poopcoinsDe(log: PoopLog): number {
   return log.poopcoinsEarned ?? (log.poopcoinTransactionHash ? 1 : 0);
+}
+
+/** O registro sem data não pode aparecer como se fosse de agora. */
+export function quandoFoi(log: PoopLog): string {
+  return parseLogDate(log.createdAt) ? formatarQuando(log.createdAt) : "Sem data";
 }
 
 export function localDe(log: PoopLog) {

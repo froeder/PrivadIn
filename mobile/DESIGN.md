@@ -1,6 +1,6 @@
 # PrivadIn mobile: design
 
-Estado: **aprovado, em implementação**. Prontos: tokens, componentes de base, barra de cinco abas, Trono, Recibo, Ranking, Ligas, Moedas, o envio de poopcoins, Cuiter, Histórico e Perfil. As outras telas ainda têm o visual antigo, sob o cabeçalho novo. Este arquivo vale para `/mobile`; a versão web antiga em `/src` saiu de uso e está fora do escopo.
+Estado: **aprovado, em implementação**. Prontos: tokens, componentes de base, barra de cinco abas, Trono, Recibo, Ranking, Ligas, Moedas, o envio de poopcoins, Cuiter, Histórico, Perfil e o perfil de colega. As outras telas ainda têm o visual antigo, sob o cabeçalho novo. Este arquivo vale para `/mobile`; a versão web antiga em `/src` saiu de uso e está fora do escopo.
 
 Mockups: https://claude.ai/artifact/6ddrFKhnnSTJJpFb4J7b9c (privado). Os dados que aparecem neles são exemplos.
 
@@ -270,9 +270,10 @@ Séria no tom, absurda no assunto. O vocabulário atual fica: "Registrar cagada"
 | `Seletor` e `Abas` | Segmentado de 2 ou 3 opções; no segundo nível, palavras sublinhadas | Abas locais |
 | `Linha` | Item de lista com título, apoio e valor | Cards de lista |
 | `Campo` | Rótulo acima, ajuda ou erro abaixo, unidade antes do valor, contador e ação à direita | Inputs locais |
+| `Conquista` | Linha com `Plaquinha`, o que foi feito ou como conseguir e, no meio do caminho, a barra de progresso | Cartões de medalha |
 | `Ferrolho` | Liga e desliga em uma linha da lista; o pino corre para a direita | `Switch` |
 | `MensagemErro` | Falha ao enviar, logo acima do botão | `Alert.alert` de erro |
-| `Podio` | Três portas de cabine, uma por colocado | Pódio |
+| `Podio` | Três portas de cabine, uma por colocado. Em edição encerrada, empate repete o número e iguala a altura | Pódio |
 | `Classificacao` | Pódio, sua posição e lista; igual na firma e nas ligas | Listas do Ranking e das Ligas |
 | `Rolo` | Suporte e rolo no topo do Cuiter; gira e afina com a rolagem | Banner do feed |
 | `Picote` e `Serrilha` | Linha de destacar e fim cortado do papel; no Recibo e no Cuiter | Bordas de card |
@@ -339,7 +340,15 @@ Séria no tom, absurda no assunto. O vocabulário atual fica: "Registrar cagada"
 
 *Começo da semana.* Na prática, quase todos passam dias com zero ponto, e hoje o pódio premia quem não registrou. Porta de quem tem zero fica "Vago", e essas pessoas aparecem abaixo, em "Sem registro nesta semana", sem número de posição. A faixa diz o que falta: "Um registro já vale o 2º lugar". É só apresentação; a ordem e os pontos não mudam.
 
-**Perfil de um colega.** O mesmo crachá, na louça que a pessoa escolheu, com gorjeta como ação principal e um seletor Conquistas, Sessões, Cuiter. Tocar em um troféu abre a disputa daquela edição, como hoje.
+**Perfil de um colega.** Tela cheia, com o mesmo crachá na louça que a pessoa escolheu, mais o nome e se ela administra o app. A gorjeta é a ação principal. O seletor tem três vistas:
+
+- *Conquistas*: pontos da semana, melhor sequência, poopcoins e edições vencidas; as conquistas públicas, primeiro as feitas; os itens da Loja, com "Em uso". A lista de conquistas públicas e suas regras são as de antes, diferentes das do Histórico.
+- *Sessões*: as 10 mais recentes, com quando, tempo, pontos e poopcoins. Observação e valor em reais ficam de fora, e a tela diz isso. O total "Sessões salvas" saiu porque contava só o que a tela buscava, no máximo 10.
+- *Cuiter*: os 10 posts mais recentes, separados por picote.
+
+"Ver como os colegas me veem", no Perfil, abre esta mesma tela sem a gorjeta. Falha de rede e conta excluída têm mensagens diferentes.
+
+**Disputa de uma edição.** Abre ao tocar em uma plaquinha, no Perfil ou no perfil de colega. É o Ranking daquela rodada, na mesma parede azul: a plaquinha com quem venceu e com quantos pontos, a data do encerramento, as três portas, pessoas e pontos da rodada, e a lista a partir do 4º lugar. Quem terminou com zero fica em "Sem registro na rodada". Com mais de 8 pessoas, a lupa busca por nome. Edição anterior ao placar guardado diz isso, sem portas vagas.
 
 **Minhas ligas.** Lista de ligas com sua posição na semana. Dentro de cada uma, o mesmo ranking da firma: nome, descrição, edição e "Convidar" ficam na parede, acima das portas. Convidar abre o código em tamanho de placar, com "Enviar convite" e "Copiar código"; a mesma folha aparece logo depois de criar a liga. No fim da lista ficam "Administrar liga" (nome, descrição, pessoas e exclusão) e "Sair da liga". Quem já administra uma liga não vê "Criar liga", e a tela diz por quê. Remover, excluir e sair confirmam no próprio `Folheto`, com o nome no botão.
 
@@ -449,7 +458,7 @@ Com "reduzir movimento" ligado, as trocas são imediatas e o rolo do Cuiter não
 
 ## 10. Implementação
 
-Aprovada. Os itens 1 a 3 estão feitos; o 4 foi feito no navegador e falta em aparelho. No item 5, Ranking, Ligas, Moedas, o envio, Cuiter, Histórico e Perfil estão aprovados.
+Aprovada. Os itens 1 a 3 estão feitos; o 4 foi feito no navegador e falta em aparelho. No item 5, Ranking, Ligas, Moedas, o envio, Cuiter, Histórico, Perfil e o perfil de colega estão aprovados.
 
 1. **Tokens**: `src/theme/` com cores dos dois temas, tipografia, espaço e raio. Fontes carregadas antes da primeira tela.
 2. **Componentes de base**, em `src/components/ui/`: os que Trono, Ranking, Ligas, Moedas, Cuiter, Histórico e Perfil usam já existem. `Cracha` fica em `src/components/perfil/`.
@@ -458,9 +467,9 @@ Aprovada. Os itens 1 a 3 estão feitos; o 4 foi feito no navegador e falta em ap
 5. **Navegação e demais telas**: Ranking e Ligas, Moedas, Cuiter, Histórico, Perfil, Entrar, painéis, Retrospectiva, imagens, Administração.
 6. **Controle de qualidade** por tela, com a lista abaixo.
 
-Regras: regras de negócio e modelo de dados não mudam. Em `groupService`, a leitura de ligas passou a devolver a falha em vez de uma lista vazia, para a tela não dizer "Nenhuma liga ainda" sem conexão, e as mensagens usam "liga" no lugar de "grupo". Em `poopcoinService`, os dois ouvintes do extrato avisam quando falham, pelo mesmo motivo, e quatro mensagens de erro foram reescritas; preços, limites e gravações são os mesmos. Em `cuiterService`, responder a um post falhava sempre, porque a transação lia o post depois de gravar, e o Firestore recusa essa ordem; a leitura passou para o começo. Em `poopService`, a leitura das sessões avisa quando falha, e as contas de desconto e de taxa saíram para funções que a tela também usa; as regras são as mesmas. Telas novas e antigas convivem durante a migração. Antes de cada etapa, consultar a documentação do Expo 58.
+Regras: regras de negócio e modelo de dados não mudam. Em `groupService`, a leitura de ligas passou a devolver a falha em vez de uma lista vazia, para a tela não dizer "Nenhuma liga ainda" sem conexão, e as mensagens usam "liga" no lugar de "grupo". Em `poopcoinService`, os dois ouvintes do extrato avisam quando falham, pelo mesmo motivo, e quatro mensagens de erro foram reescritas; preços, limites e gravações são os mesmos. Em `cuiterService`, responder a um post falhava sempre, porque a transação lia o post depois de gravar, e o Firestore recusa essa ordem; a leitura passou para o começo. As leituras do perfil de colega, dos posts, das sessões e da edição também avisam quando falham, em `cuiterService`, `poopService` e `editionService`. Em `poopService`, as contas de desconto e de taxa saíram para funções que a tela também usa; as regras são as mesmas. Telas novas e antigas convivem durante a migração. Antes de cada etapa, consultar a documentação do Expo 58.
 
-**A verificar no aparelho**: teclado sobre o `Folheto` nos formulários de liga, no envio e ao escrever no Cuiter, seletor de Moedas preso no topo ao rolar, voltar do Android dentro de uma liga, recorte da foto (galeria, câmera e arraste dentro do `Folheto`), voltar do Android dentro das áreas do Perfil, teclado de senha, texto curvo do trinco em `react-native-svg` (alternativa: texto reto na janela), giro do pino, traço do risco no recibo, captura das imagens com as fontes novas.
+**A verificar no aparelho**: teclado sobre o `Folheto` nos formulários de liga, no envio e ao escrever no Cuiter, seletor de Moedas preso no topo ao rolar, voltar do Android dentro de uma liga, recorte da foto (galeria, câmera e arraste dentro do `Folheto`), voltar do Android dentro das áreas do Perfil, no perfil de colega e na disputa, gorjeta a partir do perfil de colega no iOS (o envio abre depois que a tela fecha), teclado de senha, texto curvo do trinco em `react-native-svg` (alternativa: texto reto na janela), giro do pino, traço do risco no recibo, captura das imagens com as fontes novas.
 
 **Lista por tela**: hierarquia, consistência, legibilidade, alinhamento, espaço, tamanhos de tela, vazio, carregando, erro, acessibilidade e personalidade. Teste final: sem o nome do app, a tela ainda parece do PrivadIn? Se não, volta para o desenho.
 

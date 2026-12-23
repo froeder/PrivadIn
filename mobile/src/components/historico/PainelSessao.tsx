@@ -7,9 +7,9 @@ import { poopcoinsPerdidos, taxaDaCorrecao } from "../../services/poopService";
 import { formatCurrency } from "../../utils/currency";
 import { formatNumber, formatarDuracao } from "../../utils/format";
 import { toRoman } from "../../utils/roman";
-import { duracaoDe, ganhoDe, localDe, pontosDe, poopcoinsDe } from "../../utils/sessoes";
+import { duracaoDe, ganhoDe, localDe, pontosDe, poopcoinsDe, quandoFoi } from "../../utils/sessoes";
 import { Botao, Campo, Linha, MensagemErro, Prontos, Texto } from "../ui";
-import { notaDe, notaDoApp, quandoFoi } from "./Sessoes";
+import { notaDe, notaDoApp } from "./Sessoes";
 
 const MINUTOS_PRONTOS = [5, 10, 15, 20, 30].map((min) => ({
   valor: min * 60,

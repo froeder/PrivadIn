@@ -239,7 +239,12 @@ export async function getLeaderboard(
 }
 
 
-export async function getUserRecentLogs(userId: string, count = 10): Promise<PoopLog[]> {
+export async function getUserRecentLogs(
+  userId: string,
+  count = 10,
+  /** Sem ele, uma falha é igual a não ter registros */
+  onErro?: () => void
+): Promise<PoopLog[]> {
   try {
     const q = query(
       logsRef,
@@ -254,6 +259,7 @@ export async function getUserRecentLogs(userId: string, count = 10): Promise<Poo
     }));
   } catch (error) {
     console.error("Error fetching user logs:", error);
+    onErro?.();
     return [];
   }
 }

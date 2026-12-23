@@ -12,7 +12,7 @@ import {
 } from "../../utils/analytics";
 import { formatCurrency } from "../../utils/currency";
 import { formatNumber, formatarDuracao, formatarSessoes } from "../../utils/format";
-import { Barras, Secao, Texto } from "../ui";
+import { Barras, Numero, Secao, Texto } from "../ui";
 
 const DIAS = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"];
 const DURACAO_PADRAO_MIN = 10;
@@ -20,18 +20,6 @@ const DURACAO_PADRAO_MIN = 10;
 const MEDIA_SAUDAVEL_MIN = 10;
 
 const decimal = (valor: number) => formatNumber(valor, "pt-BR", { maximumFractionDigits: 1 });
-
-function Numero({ valor, texto }: { valor: string; texto: string }) {
-  const { colors } = useTheme();
-  return (
-    <View accessible style={estilos.numero}>
-      <Texto estilo="titulo" tabular numberOfLines={1} adjustsFontSizeToFit>
-        {valor}
-      </Texto>
-      <Texto cor={colors.tinta2}>{texto}</Texto>
-    </View>
-  );
-}
 
 function Resumo({ user, logs, valorPorHora }: NumerosProps) {
   const { colors } = useTheme();
@@ -210,7 +198,6 @@ export default function Numeros({ user, logs, valorPorHora }: NumerosProps) {
 const estilos = StyleSheet.create({
   resumo: { paddingHorizontal: ESPACO.p20, paddingTop: ESPACO.p20, gap: ESPACO.p16 },
   dupla: { flexDirection: "row", gap: ESPACO.p16 },
-  numero: { flex: 1 },
   bloco: { paddingHorizontal: ESPACO.p20 },
   leitura: { paddingHorizontal: ESPACO.p20, marginBottom: ESPACO.p4 },
   dia: {

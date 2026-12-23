@@ -2,15 +2,15 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { BackHandler, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import { ChevronRight } from "lucide-react-native";
-import type { AppUser, EditionRecord, ShopItem } from "../types";
+import type { AppUser, ShopItem } from "../types";
 import { signOutUser } from "../services/authService";
-import { getEditionDetails } from "../services/editionService";
 import { equipUserItem, listenShopItems, SHOP_CATALOG } from "../services/poopcoinService";
 import {
   getScoreNotificationsEnabled,
   setScoreNotificationsEnabled,
 } from "../services/pushService";
 import { getCurrentAppVersion } from "../services/updateService";
+import { useDisputa } from "../hooks/useDisputa";
 import { useEnvio } from "../hooks/useEnvio";
 import { useRecado } from "../hooks/useRecado";
 import { useTheme } from "../hooks/useTheme";
@@ -19,13 +19,14 @@ import { formatCurrency } from "../utils/currency";
 import { normalizeWonEditions } from "../utils/editions";
 import { mensagemDe } from "../utils/erros";
 import { horariosDe } from "../utils/jornada";
+import { foraDoLeitor } from "../utils/leitor";
 import { estaEmUso, itensDaPessoa } from "../utils/loja";
 import { loucaDe } from "../utils/loucas";
-import { EditionDetailsModal } from "../components/EditionDetailsModal";
 import UserProfileModal from "../components/UserProfileModal";
 import {
   Convidar,
   Cracha,
+  Disputa,
   Edicoes,
   Identidade,
   Jornada,
@@ -94,14 +95,13 @@ export default function ProfileScreen({
   const [avisos, setAvisos] = useState<boolean | null>(null);
   const [salvandoAvisos, setSalvandoAvisos] = useState(false);
 
-  const [abrindo, setAbrindo] = useState<number | null>(null);
-  const [disputa, setDisputa] = useState<EditionRecord | null>(null);
   const [previa, setPrevia] = useState(false);
 
   const [atualizando, setAtualizando] = useState(false);
   const [chaveCopiada, setChaveCopiada] = useState(false);
   const [falha, setFalha] = useState<string | null>(null);
   const [recado, avisar] = useRecado();
+  const { abrindo, disputa, abrirDisputa, fecharDisputa } = useDisputa(setFalha);
   const saida = useEnvio();
 
   const parede = loucaDe(area === "identidade" ? louca : loucaSalva).cor;
@@ -143,20 +143,21 @@ export default function ProfileScreen({
   }, []);
 
   const voltar = useCallback(() => {
-    if (semSalvar.current) setFolheto("descartar");
+    if (disputa) fecharDisputa();
+    else if (semSalvar.current) setFolheto("descartar");
     else sairDaArea();
-  }, [sairDaArea]);
+  }, [disputa, fecharDisputa, sairDaArea]);
 
-  // Dentro de uma área, o voltar do Android leva ao índice
-  const naArea = area !== null;
+  // O voltar do Android fecha a disputa e, dentro de uma área, leva ao índice
+  const coberto = area !== null || disputa !== null;
   useEffect(() => {
-    if (!naArea) return;
+    if (!coberto) return;
     const inscricao = BackHandler.addEventListener("hardwareBackPress", () => {
       voltar();
       return true;
     });
     return () => inscricao.remove();
-  }, [naArea, voltar]);
+  }, [coberto, voltar]);
 
   const marcarMudanca = useCallback((mudou: boolean) => {
     semSalvar.current = mudou;
@@ -185,18 +186,6 @@ export default function ProfileScreen({
       setTimeout(() => setChaveCopiada(false), 2500);
     } catch {
       setFalha(`Não deu para copiar. Sua chave é ${user.uid}`);
-    }
-  };
-
-  const abrirEdicao = async (edicao: number) => {
-    setFalha(null);
-    setAbrindo(edicao);
-    try {
-      setDisputa(await getEditionDetails(edicao));
-    } catch (err) {
-      setFalha(mensagemDe(err, "A disputa não abriu. Confira a conexão e tente de novo."));
-    } finally {
-      setAbrindo(null);
     }
   };
 
@@ -279,7 +268,7 @@ export default function ProfileScreen({
           <Edicoes
             edicoes={normalizeWonEditions(user.wonEditions).reverse()}
             abrindo={abrindo}
-            onAbrir={abrirEdicao}
+            onAbrir={abrirDisputa}
           />
         );
       default:
@@ -294,16 +283,10 @@ export default function ProfileScreen({
 
   return (
     <View style={[estilos.tela, { backgroundColor: colors.louca }]}>
-      <View
-        style={estilos.tela}
-        // A área cobre o índice: o leitor de tela só deve ver a área
-        importantForAccessibility={naArea ? "no-hide-descendants" : "auto"}
-        accessibilityElementsHidden={naArea}
-        aria-hidden={naArea}
-      >
+      <View style={estilos.tela} {...foraDoLeitor(coberto)}>
         <View style={{ backgroundColor: colors[parede] }}>
           <Cabecalho titulo="Perfil" semAvatar />
-          {naArea ? null : faixa}
+          {area ? null : faixa}
         </View>
         <ScrollView
           // Ao puxar, aparece a parede e não um vão branco
@@ -324,7 +307,7 @@ export default function ProfileScreen({
             chaveCopiada={chaveCopiada}
             onCopiarChave={copiarChave}
             abrindo={abrindo}
-            onAbrirEdicao={abrirEdicao}
+            onAbrirEdicao={abrirDisputa}
             onVerEdicoes={() => abrir("edicoes")}
           />
           <View style={[estilos.chao, { backgroundColor: colors.louca }]}>
@@ -401,10 +384,16 @@ export default function ProfileScreen({
       </View>
 
       {area ? (
-        <Pagina titulo={AREAS[area]} parede={parede} onVoltar={voltar}>
-          {faixa}
-          {conteudoArea()}
-        </Pagina>
+        <View style={StyleSheet.absoluteFill} {...foraDoLeitor(disputa !== null)}>
+          <Pagina titulo={AREAS[area]} parede={parede} onVoltar={voltar}>
+            {faixa}
+            {conteudoArea()}
+          </Pagina>
+        </View>
+      ) : null}
+
+      {disputa ? (
+        <Disputa registro={disputa} uidAtual={user.uid} onVoltar={fecharDisputa} />
       ) : null}
 
       <Folheto
@@ -445,12 +434,6 @@ export default function ProfileScreen({
         userId={user.uid}
         currentUserId={user.uid}
         onClose={() => setPrevia(false)}
-      />
-      <EditionDetailsModal
-        visible={disputa !== null}
-        editionRecord={disputa}
-        currentUserUid={user.uid}
-        onClose={() => setDisputa(null)}
       />
     </View>
   );

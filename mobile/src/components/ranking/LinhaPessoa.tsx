@@ -15,7 +15,7 @@ interface LinhaPessoaProps {
   souEu: boolean;
   /** Informação extra antes do título, como "Criou a liga" */
   marca?: string;
-  onPress: () => void;
+  onPress?: () => void;
 }
 
 export default function LinhaPessoa({

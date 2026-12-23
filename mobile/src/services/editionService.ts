@@ -44,7 +44,11 @@ export function createHistoricalFallbackEdition(editionNumber: number): EditionR
  * Caso o documento não exista no Firestore (edição antiga pré-sistema),
  * retorna um fallback amigável para exibição consistente do troféu.
  */
-export async function getEditionDetails(editionNumber: number): Promise<EditionRecord> {
+export async function getEditionDetails(
+  editionNumber: number,
+  /** Sem ele, uma falha é igual a não haver placar guardado */
+  onErro?: () => void
+): Promise<EditionRecord> {
   try {
     const docRef = doc(db, "editions", String(editionNumber));
     const snapshot = await getDoc(docRef);
@@ -65,6 +69,7 @@ export async function getEditionDetails(editionNumber: number): Promise<EditionR
     }
   } catch (err) {
     console.warn(`[editionService] Erro ao carregar edição ${editionNumber}:`, err);
+    onErro?.();
   }
 
   return createHistoricalFallbackEdition(editionNumber);

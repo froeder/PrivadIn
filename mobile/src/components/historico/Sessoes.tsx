@@ -5,19 +5,20 @@ import { useTheme } from "../../hooks/useTheme";
 import { ESPACO } from "../../theme";
 import type { PoopLog } from "../../types";
 import { NOTA_PADRAO } from "../../services/poopService";
-import { parseLogDate } from "../../utils/analytics";
 import { formatCurrency } from "../../utils/currency";
-import { formatarQuando } from "../../utils/date";
 import { formatNumber, formatarDuracao, formatarSessoes } from "../../utils/format";
-import { chaveDoMes, duracaoDe, ganhoDe, pontosDe, poopcoinsDe, totaisPorMes } from "../../utils/sessoes";
+import {
+  chaveDoMes,
+  duracaoDe,
+  ganhoDe,
+  pontosDe,
+  poopcoinsDe,
+  quandoFoi,
+  totaisPorMes,
+} from "../../utils/sessoes";
 import { Botao, Linha, Texto, Vazio } from "../ui";
 
 const POR_VEZ = 20;
-
-/** O registro sem data não pode aparecer como se fosse de agora. */
-export function quandoFoi(log: PoopLog): string {
-  return parseLogDate(log.createdAt) ? formatarQuando(log.createdAt) : "Sem data";
-}
 
 /** A observação que a pessoa escreveu, sem a que o app grava sozinho. */
 export function notaDe(log: PoopLog): string {
