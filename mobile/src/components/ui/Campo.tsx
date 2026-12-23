@@ -1,10 +1,17 @@
 import React, { useState } from "react";
-import { StyleSheet, TextInput, View, type TextInputProps } from "react-native";
+import {
+  StyleSheet,
+  TextInput,
+  View,
+  type TextInputInstance,
+  type TextInputProps,
+} from "react-native";
 import { useTheme } from "../../hooks/useTheme";
 import { ESCALA_MAXIMA, ESPACO, RAIO, TIPOS } from "../../theme";
 import Texto from "./Texto";
 
-interface CampoProps extends Omit<TextInputProps, "style" | "onFocus" | "onBlur"> {
+export interface CampoProps extends Omit<TextInputProps, "style" | "onFocus" | "onBlur"> {
+  ref?: React.Ref<TextInputInstance>;
   rotulo: string;
   /** Esconde o rótulo da tela, mas não do leitor. Só para busca. */
   rotuloOculto?: boolean;

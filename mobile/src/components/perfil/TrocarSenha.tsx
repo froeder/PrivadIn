@@ -1,14 +1,23 @@
 import React, { useState } from "react";
-import { Eye, EyeOff } from "lucide-react-native";
 import { useEnvio } from "../../hooks/useEnvio";
-import { useTheme } from "../../hooks/useTheme";
 import {
   changePasswordForCurrentUser,
   sendPasswordResetForCurrentUser,
 } from "../../services/authService";
-import { Botao, BotaoIcone, Campo, MensagemErro } from "../ui";
+import {
+  conferirTroca,
+  SENHA_MINIMA,
+  type CampoDaTroca,
+  type MotivoDaTroca,
+} from "../../utils/entrada";
+import { Botao, CampoSenha, MensagemErro } from "../ui";
 
-const TAMANHO_MINIMO = 6;
+const MOTIVOS: Record<MotivoDaTroca, string> = {
+  vazia: "Escreva a senha que você usa hoje.",
+  curta: `Use pelo menos ${SENHA_MINIMA} caracteres.`,
+  igual: "Escolha uma senha diferente da atual.",
+  diferente: "Está diferente da senha nova.",
+};
 
 interface TrocarSenhaProps {
   email: string;
@@ -17,29 +26,15 @@ interface TrocarSenhaProps {
   onFeito: (recado: string) => void;
 }
 
-type Qual = "atual" | "nova" | "repetida";
-
 export default function TrocarSenha({ email, onOcupar, onFeito }: TrocarSenhaProps) {
-  const { colors } = useTheme();
-  const [senhas, setSenhas] = useState<Record<Qual, string>>({ atual: "", nova: "", repetida: "" });
-  const [abertas, setAbertas] = useState<Partial<Record<Qual, boolean>>>({});
-  const [falta, setFalta] = useState<{ campo: Qual; texto: string } | null>(null);
+  const [senhas, setSenhas] = useState({ atual: "", nova: "", repetida: "" });
+  const [falta, setFalta] = useState<ReturnType<typeof conferirTroca>>(null);
   const troca = useEnvio();
   const link = useEnvio();
   const ocupado = troca.ocupado || link.ocupado;
 
-  const conferir = (): { campo: Qual; texto: string } | null => {
-    const { atual, nova, repetida } = senhas;
-    if (!atual) return { campo: "atual", texto: "Escreva a senha que você usa hoje." };
-    if (nova.length < TAMANHO_MINIMO)
-      return { campo: "nova", texto: `Use pelo menos ${TAMANHO_MINIMO} caracteres.` };
-    if (nova === atual) return { campo: "nova", texto: "Escolha uma senha diferente da atual." };
-    if (nova !== repetida) return { campo: "repetida", texto: "Está diferente da senha nova." };
-    return null;
-  };
-
   const trocar = async () => {
-    const problema = conferir();
+    const problema = conferirTroca(senhas);
     setFalta(problema);
     link.setErro(null);
     if (problema) return;
@@ -64,35 +59,19 @@ export default function TrocarSenha({ email, onOcupar, onFeito }: TrocarSenhaPro
     if (deu) onFeito(`Link enviado para ${email}. Confira também o spam.`);
   };
 
-  const campo = (qual: Qual, rotulo: string) => {
-    const aberta = Boolean(abertas[qual]);
-    const Olho = aberta ? EyeOff : Eye;
-    return (
-      <Campo
-        rotulo={rotulo}
-        value={senhas[qual]}
-        onChangeText={(texto) => {
-          setSenhas((antes) => ({ ...antes, [qual]: texto }));
-          if (falta?.campo === qual) setFalta(null);
-        }}
-        secureTextEntry={!aberta}
-        autoCapitalize="none"
-        autoCorrect={false}
-        autoComplete={qual === "atual" ? "current-password" : "new-password"}
-        textContentType={qual === "atual" ? "password" : "newPassword"}
-        ajuda={qual === "nova" ? `Pelo menos ${TAMANHO_MINIMO} caracteres.` : undefined}
-        erro={falta?.campo === qual ? falta.texto : null}
-        fim={
-          <BotaoIcone
-            rotulo={`${aberta ? "Esconder" : "Mostrar"} ${rotulo.toLowerCase()}`}
-            onPress={() => setAbertas((antes) => ({ ...antes, [qual]: !aberta }))}
-          >
-            <Olho size={22} color={colors.tinta2} strokeWidth={2.25} />
-          </BotaoIcone>
-        }
-      />
-    );
-  };
+  const campo = (qual: CampoDaTroca, rotulo: string) => (
+    <CampoSenha
+      rotulo={rotulo}
+      nova={qual !== "atual"}
+      value={senhas[qual]}
+      onChangeText={(texto) => {
+        setSenhas((antes) => ({ ...antes, [qual]: texto }));
+        if (falta?.campo === qual) setFalta(null);
+      }}
+      ajuda={qual === "nova" ? `Pelo menos ${SENHA_MINIMA} caracteres.` : undefined}
+      erro={falta?.campo === qual ? MOTIVOS[falta.motivo] : null}
+    />
+  );
 
   const erro = troca.erro ?? link.erro;
   return (

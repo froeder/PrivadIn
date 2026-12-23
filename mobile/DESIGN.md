@@ -1,6 +1,6 @@
 # PrivadIn mobile: design
 
-Estado: **aprovado, em implementação**. Prontos: tokens, componentes de base, barra de cinco abas, Trono, Recibo, Ranking, Ligas, Moedas, o envio de poopcoins, Cuiter, Histórico, Perfil e o perfil de colega. As outras telas ainda têm o visual antigo, sob o cabeçalho novo. Este arquivo vale para `/mobile`; a versão web antiga em `/src` saiu de uso e está fora do escopo.
+Estado: **aprovado, em implementação**. Prontos: tokens, componentes de base, barra de cinco abas, Trono, Recibo, Ranking, Ligas, Moedas, o envio de poopcoins, Cuiter, Histórico, Perfil, o perfil de colega e Entrar. As outras telas ainda têm o visual antigo, sob o cabeçalho novo. Este arquivo vale para `/mobile`; a versão web antiga em `/src` saiu de uso e está fora do escopo.
 
 Mockups: https://claude.ai/artifact/6ddrFKhnnSTJJpFb4J7b9c (privado). Os dados que aparecem neles são exemplos.
 
@@ -270,6 +270,8 @@ Séria no tom, absurda no assunto. O vocabulário atual fica: "Registrar cagada"
 | `Seletor` e `Abas` | Segmentado de 2 ou 3 opções; no segundo nível, palavras sublinhadas | Abas locais |
 | `Linha` | Item de lista com título, apoio e valor | Cards de lista |
 | `Campo` | Rótulo acima, ajuda ou erro abaixo, unidade antes do valor, contador e ação à direita | Inputs locais |
+| `CampoSenha` | `Campo` com o olho que mostra e esconde, e a sugestão certa do celular para senha guardada ou nova | Inputs locais |
+| `Caixinha` | Concordância em um formulário, com o que falta escrito abaixo. Para ajustes, usar `Ferrolho` | Checkbox local |
 | `Conquista` | Linha com `Plaquinha`, o que foi feito ou como conseguir e, no meio do caminho, a barra de progresso | Cartões de medalha |
 | `Ferrolho` | Liga e desliga em uma linha da lista; o pino corre para a direita | `Switch` |
 | `MensagemErro` | Falha ao enviar, logo acima do botão | `Alert.alert` de erro |
@@ -387,7 +389,16 @@ Cada área abre em uma página sobre o índice, que continua na mesma posição.
 - **Jornada**: horário inválido e duração fora de 1 a 180 minutos aparecem no campo, em vez de virar 10 minutos sem aviso.
 - **Saíram do Perfil**: a carteira, que repetia Moedas, e a etiqueta de ambiente, que agora só aparece em desenvolvimento, dentro de Sobre o app.
 
-**Entrar.** Trinco cortado pela borda, formulário logo abaixo. Entrar e Criar conta no mesmo seletor. Os três cards de propaganda da tela atual saem, porque empurram o formulário; a frase de confidencialidade fica no rodapé.
+**Entrar.** A porta da cabine vista de fora: trinco grande cortado pela borda direita, "PrivadIn" e a frase do app à esquerda. O trinco mostra o que está acontecendo: fica "Livre" enquanto a pessoa escreve e gira para "Ocupado" enquanto o login ou o cadastro anda. Se falhar, volta a "Livre". Em inglês, a janela diz "Vacant" e "Occupied".
+
+- Entrar e Criar conta ficam no mesmo seletor, e o e-mail e a senha escritos continuam ao trocar. O botão de entrar cabe na primeira dobra em 360 por 640.
+- Os códigos de liga e de convite abrem por um link ("Tenho um código de liga"), porque quase ninguém usa em um login comum. Código de liga que não existe agora avisa depois de entrar; antes a falha não aparecia.
+- Cada problema aparece no campo em que se resolve, com o cursor já nele. E-mail que já tem conta oferece "Entrar com este e-mail".
+- Os termos abrem em um `Folheto` e aceitar ali já marca a caixinha.
+- *Esqueci a senha* pede o e-mail e envia o link. Quem sabe a senha atual troca na hora, no mesmo painel.
+- Saíram os três cards de propaganda, que empurravam o formulário, e o número de versão escrito à mão; o rodapé mostra a versão real.
+- Os avisos de liga e de convite aparecem em um `Folheto` sobre o Trono, no lugar do alerta do sistema.
+- Tudo o que se lê na entrada tem as duas línguas, inclusive os painéis e as falhas. O texto dos termos é o que a administração publicou.
 
 **Administração.** Abre pelo Perfil, em dois toques, como hoje. As nove abas horizontais viram um índice em três grupos, com o número principal de cada área à direita:
 
@@ -458,7 +469,7 @@ Com "reduzir movimento" ligado, as trocas são imediatas e o rolo do Cuiter não
 
 ## 10. Implementação
 
-Aprovada. Os itens 1 a 3 estão feitos; o 4 foi feito no navegador e falta em aparelho. No item 5, Ranking, Ligas, Moedas, o envio, Cuiter, Histórico, Perfil e o perfil de colega estão aprovados.
+Aprovada. Os itens 1 a 3 estão feitos; o 4 foi feito no navegador e falta em aparelho. No item 5, Ranking, Ligas, Moedas, o envio, Cuiter, Histórico, Perfil, o perfil de colega e Entrar estão aprovados.
 
 1. **Tokens**: `src/theme/` com cores dos dois temas, tipografia, espaço e raio. Fontes carregadas antes da primeira tela.
 2. **Componentes de base**, em `src/components/ui/`: os que Trono, Ranking, Ligas, Moedas, Cuiter, Histórico e Perfil usam já existem. `Cracha` fica em `src/components/perfil/`.
@@ -467,9 +478,9 @@ Aprovada. Os itens 1 a 3 estão feitos; o 4 foi feito no navegador e falta em ap
 5. **Navegação e demais telas**: Ranking e Ligas, Moedas, Cuiter, Histórico, Perfil, Entrar, painéis, Retrospectiva, imagens, Administração.
 6. **Controle de qualidade** por tela, com a lista abaixo.
 
-Regras: regras de negócio e modelo de dados não mudam. Em `groupService`, a leitura de ligas passou a devolver a falha em vez de uma lista vazia, para a tela não dizer "Nenhuma liga ainda" sem conexão, e as mensagens usam "liga" no lugar de "grupo". Em `poopcoinService`, os dois ouvintes do extrato avisam quando falham, pelo mesmo motivo, e quatro mensagens de erro foram reescritas; preços, limites e gravações são os mesmos. Em `cuiterService`, responder a um post falhava sempre, porque a transação lia o post depois de gravar, e o Firestore recusa essa ordem; a leitura passou para o começo. As leituras do perfil de colega, dos posts, das sessões e da edição também avisam quando falham, em `cuiterService`, `poopService` e `editionService`. Em `poopService`, as contas de desconto e de taxa saíram para funções que a tela também usa; as regras são as mesmas. Telas novas e antigas convivem durante a migração. Antes de cada etapa, consultar a documentação do Expo 58.
+Regras: regras de negócio e modelo de dados não mudam. Em `groupService`, a leitura de ligas passou a devolver a falha em vez de uma lista vazia, para a tela não dizer "Nenhuma liga ainda" sem conexão, e as mensagens usam "liga" no lugar de "grupo". Em `poopcoinService`, os dois ouvintes do extrato avisam quando falham, pelo mesmo motivo, e quatro mensagens de erro foram reescritas; preços, limites e gravações são os mesmos. Em `cuiterService`, responder a um post falhava sempre, porque a transação lia o post depois de gravar, e o Firestore recusa essa ordem; a leitura passou para o começo. Em `authService`, o app criava o perfil assim que a conta nascia, antes de o cadastro gravar o apelido: ficava o começo do e-mail como nome público, e um apelido repetido deixava um perfil órfão no ranking. Agora a sessão só conta como entrada quando o cadastro ou a troca de senha termina. As falhas de entrada ganharam um `codigo`, que a tela traduz. O aceite obrigatório de uma nova versão dos termos no login nunca aparecia, porque o app abria antes, e a cobrança está desligada em `TERMS_ENFORCEMENT_ENABLED`; saiu da tela. As leituras do perfil de colega, dos posts, das sessões e da edição também avisam quando falham, em `cuiterService`, `poopService` e `editionService`. Em `poopService`, as contas de desconto e de taxa saíram para funções que a tela também usa; as regras são as mesmas. Telas novas e antigas convivem durante a migração. Antes de cada etapa, consultar a documentação do Expo 58.
 
-**A verificar no aparelho**: teclado sobre o `Folheto` nos formulários de liga, no envio e ao escrever no Cuiter, seletor de Moedas preso no topo ao rolar, voltar do Android dentro de uma liga, recorte da foto (galeria, câmera e arraste dentro do `Folheto`), voltar do Android dentro das áreas do Perfil, no perfil de colega e na disputa, gorjeta a partir do perfil de colega no iOS (o envio abre depois que a tela fecha), teclado de senha, texto curvo do trinco em `react-native-svg` (alternativa: texto reto na janela), giro do pino, traço do risco no recibo, captura das imagens com as fontes novas.
+**A verificar no aparelho**: teclado sobre o `Folheto` nos formulários de liga, no envio e ao escrever no Cuiter, seletor de Moedas preso no topo ao rolar, voltar do Android dentro de uma liga, recorte da foto (galeria, câmera e arraste dentro do `Folheto`), voltar do Android dentro das áreas do Perfil, no perfil de colega e na disputa, gorjeta a partir do perfil de colega no iOS (o envio abre depois que a tela fecha), teclado e senha sugerida pelo celular em Entrar, teclado de senha, texto curvo do trinco em `react-native-svg` (alternativa: texto reto na janela), giro do pino, traço do risco no recibo, captura das imagens com as fontes novas.
 
 **Lista por tela**: hierarquia, consistência, legibilidade, alinhamento, espaço, tamanhos de tela, vazio, carregando, erro, acessibilidade e personalidade. Teste final: sem o nome do app, a tela ainda parece do PrivadIn? Se não, volta para o desenho.
 

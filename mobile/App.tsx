@@ -6,7 +6,7 @@ import {
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
-import { listenAuthState, ensureUserProfile } from "./src/services/authService";
+import { CONTA_DESATIVADA, ensureUserProfile, listenAuthState } from "./src/services/authService";
 import { onSnapshot, doc } from "firebase/firestore";
 import { db } from "./src/services/firebase";
 import { AppUser, TabType } from "./src/types";
@@ -27,7 +27,7 @@ import { listenAppSettings } from "./src/services/settingsService";
 import { ThemeProvider } from "./src/contexts/ThemeContext";
 import { useTheme } from "./src/hooks/useTheme";
 import { useFontes } from "./src/theme";
-import { Texto } from "./src/components/ui";
+import { Botao, Folheto, Texto } from "./src/components/ui";
 import {
   registerForPushNotifications,
   configureForegroundNotifications,
@@ -45,6 +45,8 @@ function MainApp() {
   const [currentTab, setCurrentTab] = useState<TabType>("timer");
   const [analyticsMode, setAnalyticsMode] = useState<"metrics" | "history">("metrics");
   const [yearInReviewOpen, setYearInReviewOpen] = useState(false);
+  // O que a entrada tem a dizer depois que o app já abriu: código da liga e convite
+  const [recados, setRecados] = useState<Array<{ titulo: string; texto: string }>>([]);
 
   const loadUserData = async (fbUser: any) => {
     if (!fbUser) {
@@ -54,7 +56,9 @@ function MainApp() {
     try {
       const profile = await ensureUserProfile(fbUser);
       setAppUser(profile);
-    } catch (error) {
+    } catch (error: any) {
+      // A conta já saiu, e a tela de entrada mostra o motivo
+      if (error?.codigo === CONTA_DESATIVADA) return;
       console.error("Error loading user profile:", error);
       // Fallback
       setAppUser({
@@ -141,19 +145,12 @@ function MainApp() {
   const dentro = Boolean(firebaseUser && appUser);
 
   return (
-    <SafeAreaView
-      style={[styles.safeArea, dentro && { backgroundColor: colors.louca }]}
-      edges={dentro ? ["left", "right"] : ["top", "left", "right"]}
-    >
-      <StatusBar style={dentro ? estiloBarra : "light"} />
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.louca }} edges={["left", "right"]}>
+      <StatusBar style={estiloBarra} />
 
       {!firebaseUser || !appUser ? (
         <LoginScreen
-          onSuccess={() => {
-            if (firebaseUser) {
-              loadUserData(firebaseUser);
-            }
-          }}
+          onRecado={(titulo, texto) => setRecados((antes) => [...antes, { titulo, texto }])}
         />
       ) : (
         <Shell
@@ -238,6 +235,15 @@ function MainApp() {
           onClose={() => setYearInReviewOpen(false)}
         />
       ) : null}
+
+      <Folheto
+        aberto={dentro && recados.length > 0}
+        titulo={recados[0]?.titulo ?? ""}
+        onFechar={() => setRecados((antes) => antes.slice(1))}
+      >
+        <Texto>{recados[0]?.texto}</Texto>
+        <Botao onPress={() => setRecados((antes) => antes.slice(1))}>Entendi</Botao>
+      </Folheto>
     </SafeAreaView>
   );
 }
@@ -253,10 +259,6 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: "#020617",
-  },
   loadingContainer: {
     flex: 1,
     justifyContent: "center",
