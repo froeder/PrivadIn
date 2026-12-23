@@ -19,11 +19,13 @@ interface FolhetoProps {
   aberto: boolean;
   titulo: string;
   onFechar: () => void;
+  /** Depois que o painel saiu. No iOS, só então outra tela pode abrir. */
+  onFechou?: () => void;
   children: React.ReactNode;
 }
 
 /** Painel que sobe de baixo, para formulários e confirmações. */
-export default function Folheto({ aberto, titulo, onFechar, children }: FolhetoProps) {
+export default function Folheto({ aberto, titulo, onFechar, onFechou, children }: FolhetoProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const reduzir = useReduzirMovimento();
@@ -43,7 +45,15 @@ export default function Folheto({ aberto, titulo, onFechar, children }: FolhetoP
   }, [aberto, reduzir, entrada]);
 
   return (
-    <Modal visible={aberto} transparent animationType="none" onRequestClose={onFechar} statusBarTranslucent navigationBarTranslucent>
+    <Modal
+      visible={aberto}
+      transparent
+      animationType="none"
+      onRequestClose={onFechar}
+      onDismiss={onFechou}
+      statusBarTranslucent
+      navigationBarTranslucent
+    >
       <Animated.View
         style={[StyleSheet.absoluteFill, { backgroundColor: colors.veu, opacity: entrada }]}
       />

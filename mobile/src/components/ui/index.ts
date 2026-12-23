@@ -15,6 +15,7 @@ export { default as Folheto } from "./Folheto";
 export { default as Linha } from "./Linha";
 export { default as MensagemErro } from "./MensagemErro";
 export { default as Numero } from "./Numero";
+export { default as Pagina } from "./Pagina";
 export { default as Pictograma } from "./Pictograma";
 export { default as Picote } from "./Picote";
 export { default as Plaquinha } from "./Plaquinha";

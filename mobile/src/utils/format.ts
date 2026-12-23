@@ -43,3 +43,9 @@ export function formatarDias(dias: number): string {
 export function formatarPessoas(total: number): string {
   return `${total} ${total === 1 ? "pessoa" : "pessoas"}`;
 }
+
+/** "Ana, Beto e Caio" */
+export function emLista(nomes: string[]): string {
+  if (nomes.length < 2) return nomes[0] ?? "";
+  return `${nomes.slice(0, -1).join(", ")} e ${nomes[nomes.length - 1]}`;
+}

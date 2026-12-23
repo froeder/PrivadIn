@@ -1,6 +1,8 @@
 import { useCallback, useRef, useState } from "react";
 import { mensagemDe } from "../utils/erros";
 
+export type Envio = ReturnType<typeof useEnvio>;
+
 /** Estado de um envio: trava o toque duplo e guarda a mensagem de quando não deu. */
 export function useEnvio() {
   const [ocupado, setOcupado] = useState(false);

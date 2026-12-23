@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrowLeft, Bell } from "lucide-react-native";
 import { useShell } from "../../contexts/ShellContext";
 import { useTheme } from "../../hooks/useTheme";
-import { ESPACO, FONTE } from "../../theme";
+import { ESPACO, FONTE, TINTA_FIXA } from "../../theme";
 import UserAvatar from "../UserAvatar";
 import BotaoIcone from "./BotaoIcone";
 import Texto from "./Texto";
@@ -21,6 +21,8 @@ interface CabecalhoProps {
   rotuloVoltar?: string;
   /** No Perfil o avatar já está no crachá */
   semAvatar?: boolean;
+  /** Sobre fundo de tinta, o texto e a seta ficam claros. Só com `onVoltar`. */
+  naTinta?: boolean;
 }
 
 /** Título do ambiente, sino e avatar. Fica direto sobre a parede. */
@@ -31,8 +33,10 @@ export default function Cabecalho({
   onVoltar,
   rotuloVoltar = "Voltar",
   semAvatar,
+  naTinta,
 }: CabecalhoProps) {
   const { colors } = useTheme();
+  const cor = naTinta ? TINTA_FIXA.texto : colors.tinta;
   const insets = useSafeAreaInsets();
   const { usuario, naoLidas, abrirNotificacoes, irPara } = useShell();
 
@@ -40,15 +44,21 @@ export default function Cabecalho({
     <View style={[estilos.linha, onVoltar && estilos.comVoltar, { marginTop: insets.top }]}>
       {onVoltar ? (
         <BotaoIcone rotulo={rotuloVoltar} onPress={onVoltar}>
-          <ArrowLeft size={24} color={colors.tinta} strokeWidth={2.25} />
+          <ArrowLeft size={24} color={cor} strokeWidth={2.25} />
         </BotaoIcone>
       ) : null}
       <View style={estilos.titulos}>
-        <Texto estilo="titulo" accessibilityRole="header" numberOfLines={1} style={estilos.titulo}>
+        <Texto
+          estilo="titulo"
+          cor={cor}
+          accessibilityRole="header"
+          numberOfLines={1}
+          style={estilos.titulo}
+        >
           {titulo}
         </Texto>
         {apoio ? (
-          <Texto numberOfLines={1} style={estilos.apoio}>
+          <Texto cor={cor} numberOfLines={1} style={estilos.apoio}>
             {apoio}
           </Texto>
         ) : null}

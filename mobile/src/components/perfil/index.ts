@@ -5,7 +5,6 @@ export { default as Edicoes } from "./Edicoes";
 export { default as Identidade } from "./Identidade";
 export { default as Jornada } from "./Jornada";
 export { default as MeusItens } from "./MeusItens";
-export { default as Pagina } from "./Pagina";
 export { default as PerfilColega } from "./PerfilColega";
 export { default as Preferencias, LUZES } from "./Preferencias";
 export { default as Salario } from "./Salario";

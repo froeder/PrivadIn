@@ -127,7 +127,8 @@ export async function fetchPoopcoinSupplySummary(): Promise<PoopcoinSupplySummar
 }
 
 export function listenPoopcoinChainHead(
-  callback: (summary: PoopcoinSupplySummary) => void
+  callback: (summary: PoopcoinSupplySummary) => void,
+  onErro?: () => void
 ): Unsubscribe {
   return onSnapshot(
     poopcoinChainHeadRef,
@@ -147,6 +148,7 @@ export function listenPoopcoinChainHead(
     },
     (err) => {
       console.error("Error listening to chain head:", err);
+      onErro?.();
     }
   );
 }
@@ -667,14 +669,25 @@ export const SHOP_CATALOG: ShopItem[] = [
 /**
  * Escuta os itens da loja em tempo real no Firestore.
  * Se a coleção estiver vazia, popula automaticamente com o catálogo padrão.
+ * Sem `onErro`, uma falha mostra o catálogo padrão, que não pode ser editado.
  */
-export function listenShopItems(callback: (items: ShopItem[]) => void): () => void {
+export function listenShopItems(
+  callback: (items: ShopItem[]) => void,
+  onErro?: () => void
+): () => void {
   const q = query(shopItemsRef);
   return onSnapshot(
     q,
     async (snapshot) => {
+      // Sem conexão, a lista também chega vazia, e popular apagaria estoques e preços
+      const semConexao = Boolean(snapshot.metadata?.fromCache);
+      if (snapshot.empty && semConexao && onErro) {
+        onErro();
+        return;
+      }
       if (snapshot.empty) {
         try {
+          if (semConexao) throw new Error("Sem conexão com o servidor.");
           const batch = writeBatch(db);
           SHOP_CATALOG.forEach((it) => {
             const ref = doc(db, "shop_items", it.id);
@@ -730,6 +743,10 @@ export function listenShopItems(callback: (items: ShopItem[]) => void): () => vo
     },
     (err) => {
       console.warn("Erro ao escutar shop_items:", err);
+      if (onErro) {
+        onErro();
+        return;
+      }
       callback(
         SHOP_CATALOG.map((it) => ({
           ...it,
@@ -1175,7 +1192,7 @@ function resolveSupplyHeadUpdate(
   const hasMigratedSupply = Boolean(headData?.supplyMigratedAt);
   if (!hasMigratedSupply) {
     if (effect.requireMigratedSupply) {
-      throw new Error("Recalcule o suprimento de PoopCoins antes de emitir novas moedas.");
+      throw new Error("Recalcule a emissão em Poopcoins antes de dar moedas novas.");
     }
     return {};
   }
@@ -1191,7 +1208,7 @@ function resolveSupplyHeadUpdate(
     burnedSupply < 0 ||
     circulatingSupply < 0
   ) {
-    throw new Error("Suprimento de PoopCoins insuficiente para esta operação.");
+    throw new Error("A emissão de poopcoins não permite esta operação.");
   }
 
   return {
@@ -1348,7 +1365,7 @@ export async function adjustPoopcoins(
   }
 
   if (Math.abs(amount) > MAX_TRANSFER_AMOUNT) {
-    throw new Error(`Informe um ajuste de até ${formatPoopcoins(MAX_TRANSFER_AMOUNT)} PoopCoins.`);
+    throw new Error(`Informe um ajuste de até ${formatPoopcoins(MAX_TRANSFER_AMOUNT)} poopcoins.`);
   }
 
   if (!reason) {
@@ -1360,7 +1377,7 @@ export async function adjustPoopcoins(
     const targetSnapshot = await transaction.get(targetRef);
 
     if (!targetSnapshot.exists()) {
-      throw new Error("Usuário alvo não encontrado.");
+      throw new Error("Esta conta não existe mais.");
     }
 
     const { hash } = await appendPoopcoinTransaction(transaction, {
@@ -1416,7 +1433,7 @@ export async function reversePoopcoinTransaction(
   }
 
   if (!reason) {
-    throw new Error("Informe o motivo da reversão.");
+    throw new Error("Informe o motivo do estorno.");
   }
 
   await runTransaction(db, async (transaction) => {
@@ -1425,15 +1442,15 @@ export async function reversePoopcoinTransaction(
     const original = originalSnapshot.data() as PoopcoinTransaction | undefined;
 
     if (!original) {
-      throw new Error("Transação não encontrada no Ledger.");
+      throw new Error("Nenhuma movimentação tem este hash.");
     }
 
     if (original.status === "reversed" || original.reversedByTransactionHash) {
-      throw new Error("Esta transação já foi revertida anteriormente.");
+      throw new Error("Esta movimentação já foi estornada.");
     }
 
     if (original.type === "reversal") {
-      throw new Error("Transações de reversão não podem ser revertidas.");
+      throw new Error("Um estorno não pode ser estornado.");
     }
 
     const inverseEntries = original.entries.map((entry) => ({

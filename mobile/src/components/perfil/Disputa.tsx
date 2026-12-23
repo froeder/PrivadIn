@@ -7,6 +7,7 @@ import type { AppUser, EditionCompetitor, EditionRecord } from "../../types";
 import { formatDateTime, toDate } from "../../utils/date";
 import { formatNumber } from "../../utils/format";
 import { nomeQuebravel, type Colocado } from "../../utils/placar";
+import { chamar, resultadoDe } from "../../utils/editions";
 import { toRoman } from "../../utils/roman";
 import { LinhaPessoa, Podio } from "../ranking";
 import { BotaoIcone, Cabecalho, Campo, Numero, Plaquinha, Secao, Texto, Vazio } from "../ui";
@@ -15,23 +16,6 @@ import { BotaoIcone, Cabecalho, Campo, Numero, Plaquinha, Secao, Texto, Vazio } 
 const SEM_BUSCA = 8;
 /** O fechamento da rodada grava este avatar para quem não tem nenhum */
 const AVATAR_PADRAO = "🚿";
-
-const chamar = ({ nickname, name }: { nickname?: string; name: string }) =>
-  nickname?.trim() || name;
-
-function emLista(nomes: string[]): string {
-  if (nomes.length < 2) return nomes[0] ?? "";
-  return `${nomes.slice(0, -1).join(", ")} e ${nomes[nomes.length - 1]}`;
-}
-
-function resultadoDe({ winners, winnerNames, maxPoints }: EditionRecord): string {
-  const nomes = winners?.length ? winners.map(chamar) : (winnerNames ?? []);
-  if (nomes.length === 0) return "Vitória de antes do placar por edição.";
-  const pontos = maxPoints > 0 ? ` com ${formatNumber(maxPoints)} pontos` : "";
-  return nomes.length === 1
-    ? `${nomes[0]} venceu${pontos}.`
-    : `${emLista(nomes)} venceram juntos${pontos}.`;
-}
 
 interface NaDisputa extends Colocado {
   dados: EditionCompetitor;

@@ -23,6 +23,7 @@ import {
   Conquista,
   Linha,
   Numero,
+  Pagina,
   Picote,
   Secao,
   Seletor,
@@ -33,7 +34,6 @@ import {
 import Cracha, { CrachaVazio } from "./Cracha";
 import Disputa from "./Disputa";
 import Edicoes from "./Edicoes";
-import Pagina from "./Pagina";
 
 /** Sessões e posts que a tela busca */
 const RECENTES = 10;
@@ -377,7 +377,12 @@ export default function PerfilColega({
 
       {verEdicoes && pessoa ? (
         <View style={StyleSheet.absoluteFill} {...foraDoLeitor(disputa !== null)}>
-          <Pagina titulo="Edições vencidas" parede={parede} onVoltar={sairDasEdicoes}>
+          <Pagina
+            titulo="Edições vencidas"
+            parede={parede}
+            onVoltar={sairDasEdicoes}
+            rotuloVoltar="Voltar para o perfil"
+          >
             {faixa}
             <Edicoes
               edicoes={normalizeWonEditions(pessoa.wonEditions).reverse()}

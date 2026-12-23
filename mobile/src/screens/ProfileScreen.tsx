@@ -32,7 +32,6 @@ import {
   Jornada,
   LUZES,
   MeusItens,
-  Pagina,
   Preferencias,
   Salario,
   Seguranca,
@@ -46,6 +45,7 @@ import {
   Folheto,
   Linha,
   MensagemErro,
+  Pagina,
   Secao,
   Texto,
 } from "../components/ui";
@@ -385,7 +385,12 @@ export default function ProfileScreen({
 
       {area ? (
         <View style={StyleSheet.absoluteFill} {...foraDoLeitor(disputa !== null)}>
-          <Pagina titulo={AREAS[area]} parede={parede} onVoltar={voltar}>
+          <Pagina
+            titulo={AREAS[area]}
+            parede={parede}
+            onVoltar={voltar}
+            rotuloVoltar="Voltar para o Perfil"
+          >
             {faixa}
             {conteudoArea()}
           </Pagina>

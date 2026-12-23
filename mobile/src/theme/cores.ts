@@ -1,4 +1,3 @@
-import type { TabType } from "../types";
 
 /** Cores descritas em DESIGN.md, seção 3.1. Nenhuma tela nova escreve hex direto. */
 export interface Cores {
@@ -75,6 +74,12 @@ export const LUZ_APAGADA: Cores = {
 };
 
 /**
+ * Cabeçalho da Administração. Não acompanha `Cores`: a tinta do escuro é clara, e viraria uma
+ * faixa branca no alto da tela.
+ */
+export const TINTA_FIXA = { fundo: "#12302A", texto: "#F6F9F5" } as const;
+
+/**
  * O trinco é de louça clara nos dois temas, então o pino, a placa e as janelas
  * não acompanham `Cores`. Só livre e ocupado clareiam um pouco no escuro.
  */
@@ -87,14 +92,3 @@ export const TRINCO = {
   ocupado: { light: "#B93227", dark: "#C8443A" },
 } as const;
 
-/** Cada ambiente do app tem a cor da sua louça. A Administração não tem. */
-export const PAREDE_POR_ABA: Record<TabType, keyof Cores> = {
-  timer: "verdeAgua",
-  ranking: "azulPiscina",
-  groups: "azulPiscina",
-  cuiter: "rosa",
-  poopcoins: "caramelo",
-  analytics: "lilas",
-  profile: "telha",
-  admin: "bancada",
-};
