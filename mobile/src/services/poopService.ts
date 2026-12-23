@@ -19,6 +19,7 @@ import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "fire
 import { db, app } from "./firebase";
 import { AppUser, PoopLog, WorkSchedule, BonusTimeRange, PoopLocation } from "../types";
 import { mintPoopcoinsForLog, getTransferablePoopcoins } from "./poopcoinService";
+import { avisarPontos } from "./pushService";
 import {
   minutesOfDay,
   isBetweenMinutes,
@@ -185,6 +186,9 @@ export async function registerPoopLog(
     userUpdates.poopcoinBalance = increment(1);
   }
   await updateDoc(userDoc, userUpdates);
+
+  // Segue sozinho: o recibo não espera o envio
+  void avisarPontos(user, pointsEarned);
 
   return {
     id: docRef.id,

@@ -403,7 +403,7 @@ Cada área abre em uma página sobre o índice, que continua na mesma posição.
 - Os avisos de liga e de convite aparecem em um `Folheto` sobre o Trono, no lugar do alerta do sistema.
 - Tudo o que se lê na entrada tem as duas línguas, inclusive os painéis e as falhas. O texto dos termos é o que a administração publicou.
 
-**Notificações.** Um `Folheto` aberto pelo sino, com o que chegou enquanto o app estava aberto: pontos dos colegas e entradas de poopcoins.
+**Notificações.** Um `Folheto` aberto pelo sino, com o que chegou enquanto o app estava aberto: pontos dos colegas e entradas de poopcoins. Com o app fechado, o celular recebe dois avisos, "Fulano pontuou" e "Edição XLVIII fechada". Não há servidor: quem os envia é o aparelho de quem pontuou ou de quem fechou a edição.
 
 - As novas vêm primeiro, em fundo `bancada` e sob "3 novas"; as outras ficam em "Já vistas". Elas só passam a vistas quando o painel fecha. Antes, abrir já marcava tudo, e não dava para saber o que era novo; por isso o botão "Lidas" saiu.
 - Cada linha diz quem ou o quê, há quanto tempo e o valor à direita. Uma transferência mostra quem enviou e o recado, com os mesmos nomes do Extrato. O toque leva ao Ranking, a Moedas ou ao Cuiter, conforme o tipo.

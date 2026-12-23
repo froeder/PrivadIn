@@ -26,6 +26,7 @@ import {
   serverTimestamp,
 } from "firebase/firestore";
 import { auth, db } from "./firebase";
+import { desligarPush } from "./pushService";
 import { AppSettings, AppUser } from "../types";
 import { mensagemDe } from "../utils/erros";
 
@@ -469,6 +470,7 @@ export async function acceptTerms(uid: string, version: number): Promise<void> {
 }
 
 export async function signOutUser() {
+  if (auth.currentUser) await desligarPush(auth.currentUser.uid);
   await fbSignOut(auth);
 }
 
@@ -478,7 +480,7 @@ export async function signOutUser() {
  * - Registros e histórico de cagadas (poop_logs)
  * - Postagens no Cuiter (cuiter_posts)
  * - Vínculos em grupos/ligas (remove de memberIds ou exclui se for dono único)
- * - Dados privados (user_private)
+ * - Dados privados (user_private) e aparelhos que recebem avisos (push_tokens)
  * - Perfil do usuário (users/{uid})
  * - Conta no Firebase Authentication (deleteUser)
  *
@@ -569,6 +571,9 @@ export async function deleteCurrentUserAccount(password?: string): Promise<void>
   } catch (err) {
     console.warn("Aviso ao excluir user_private:", err);
   }
+  await deleteDoc(doc(db, "push_tokens", uid)).catch((err) =>
+    console.warn("Aviso ao excluir push_tokens:", err)
+  );
 
   // e) Exclui o documento principal do perfil (users/{uid})
   try {
