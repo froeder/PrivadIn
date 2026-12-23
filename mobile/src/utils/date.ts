@@ -58,6 +58,20 @@ export function formatHour(value?: any): string {
   return `${h}:${m}`;
 }
 
+/** "Hoje, 14:32", "Ontem, 16:48" ou "12/03, 09:12". Com o ano, quando não é o atual. */
+export function formatarQuando(value?: any): string {
+  // O Firestore só preenche a data depois de confirmar a gravação
+  const data = toDate(value) ?? new Date();
+  const hora = formatHour(data);
+  const hoje = new Date();
+  if (data.toDateString() === hoje.toDateString()) return `Hoje, ${hora}`;
+  const ontem = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - 1);
+  if (data.toDateString() === ontem.toDateString()) return `Ontem, ${hora}`;
+  const dia = `${String(data.getDate()).padStart(2, "0")}/${String(data.getMonth() + 1).padStart(2, "0")}`;
+  const ano = data.getFullYear() === hoje.getFullYear() ? "" : `/${data.getFullYear()}`;
+  return `${dia}${ano}, ${hora}`;
+}
+
 /**
  * Formata tempo decorrido relativo ("há 5 min", "ontem", etc.).
  */

@@ -1,6 +1,6 @@
 # PrivadIn mobile: design
 
-Estado: **aprovado, em implementação**. Prontos: tokens, componentes de base, barra de cinco abas, Trono, Recibo, Ranking e Ligas. As outras telas ainda têm o visual antigo, sob o cabeçalho novo. Este arquivo vale para `/mobile`; a versão web antiga em `/src` saiu de uso e está fora do escopo.
+Estado: **aprovado, em implementação**. Prontos: tokens, componentes de base, barra de cinco abas, Trono, Recibo, Ranking, Ligas, Moedas e o envio de poopcoins. As outras telas ainda têm o visual antigo, sob o cabeçalho novo. Este arquivo vale para `/mobile`; a versão web antiga em `/src` saiu de uso e está fora do escopo.
 
 Mockups: https://claude.ai/artifact/6ddrFKhnnSTJJpFb4J7b9c (privado). Os dados que aparecem neles são exemplos.
 
@@ -270,6 +270,7 @@ Séria no tom, absurda no assunto. O vocabulário atual fica: "Registrar cagada"
 | `MensagemErro` | Falha ao enviar, logo acima do botão | `Alert.alert` de erro |
 | `Podio` | Três portas de cabine, uma por colocado | Pódio |
 | `Classificacao` | Pódio, sua posição e lista; igual na firma e nas ligas | Listas do Ranking e das Ligas |
+| `Moeda` | A poopcoin em latão, igual nos dois temas | Emojis de moeda |
 | `Recibo` | Papel com valores do registro | `PoopRewardModal` |
 | `Cracha` | Identidade e troféus | Cabeçalho do perfil |
 | `Comunicado` | Aviso da diretoria | Banner de anúncio |
@@ -338,7 +339,15 @@ Séria no tom, absurda no assunto. O vocabulário atual fica: "Registrar cagada"
 
 **Cuiter.** O feed é um rolo de papel: posts separados por picote, sem caixa. A caixa de escrever ocupa hoje 45% da tela, fixa; passa a ser uma linha com o custo real, que abre em `Folheto` ao tocar, com contador e botão "Publicar por 1 PC". Sem saldo, o botão diz quanto falta e leva a Moedas. O selo de custo sai de cada post. Curtir, rir e responder em linha, com área de toque completa.
 
-**Moedas.** Saldo na parede, com Enviar e Copiar meu ID. Seletor Extrato, Loja, Emissão. O extrato alinha valores à direita. Na loja, o estoque é escrito ("Restam 2 de 10") e fica em `ocupado` a partir de 3 unidades. O limite por pessoa vem na mesma linha. Hoje todos os 14 itens estão em alta e mostram o preço base riscado, o que parece promoção; o novo mostra "base 10", sem risco. Sem saldo, o botão diz "Faltam 16 PC". O nome da aba Métricas passa a Emissão.
+**Moedas.** Saldo na parede, com Enviar e Copiar meu ID. Se houver bônus de convite, a linha do saldo diz quanto dele só vale no Cuiter e na Loja. O seletor Extrato, Loja, Emissão prende no topo ao rolar, e a seção nova começa do começo.
+
+*Extrato.* Minhas ou Da firma toda, com valores à direita: entrada em `livre` com "+", saída em tinta com "−", e sem sinal quando a moeda passou entre outras pessoas. Cada linha diz o que foi, de quem ou para quem, o recado entre aspas, quando e o hash, que copia ao tocar. Movimentação estornada leva a palavra "estornada".
+
+*Loja.* O estoque é escrito ("Restam 2 de 20, 1 por pessoa") e fica em `ocupado` a partir de 3 unidades. Preço que subiu mostra "base 10", sem risco, porque preço riscado parece promoção. O botão diz a ação ou o motivo: Comprar, "Faltam 16 PC", Esgotado, Usar, Tirar. A compra confirma no `Folheto` com preço, saldo e quanto sobra; se o preço mudar com ele aberto, o número acompanha.
+
+*Emissão.* Era a aba Métricas. Porcentagem do teto que já saiu, emitidas, queimadas, disponíveis, quanto rende um registro, quanto custa um post e a explicação da cadeia de blocos em três frases.
+
+**Enviar poopcoins.** Um `Folheto` em três passos: para quem (lista de colegas ou ID), quanto (com valores prontos e recado) e conferir, com o saldo que sobra. O resultado aparece no mesmo painel. É o mesmo em Moedas, Ranking, Ligas, Cuiter e Perfil; quando a pessoa já foi escolhida, começa no segundo passo.
 
 **Histórico.** Barras lisas por hora do dia, com o pico em tinta e o valor escrito em cima. O gráfico mostra só o intervalo com sessões, em vez das 24 horas quase vazias; números principais, últimos 7 dias, parcela no expediente, dias da semana, conquistas em lista com progresso e sessões com corrigir, excluir e abrir no mapa.
 
@@ -413,18 +422,18 @@ Com "reduzir movimento" ligado, as trocas são imediatas. Tudo é feito com `Ani
 
 ## 10. Implementação
 
-Aprovada. Os itens 1 a 3 estão feitos; o 4 foi feito no navegador e falta em aparelho. No item 5, Ranking e Ligas estão prontos e esperam revisão.
+Aprovada. Os itens 1 a 3 estão feitos; o 4 foi feito no navegador e falta em aparelho. No item 5, Ranking e Ligas estão aprovados; Moedas e o envio estão prontos e esperam revisão.
 
 1. **Tokens**: `src/theme/` com cores dos dois temas, tipografia, espaço e raio. Fontes carregadas antes da primeira tela.
-2. **Componentes de base**, em `src/components/ui/`: os que Trono, Ranking e Ligas usam já existem. `Barras` e `Cracha` nascem com a primeira tela que precisar deles.
+2. **Componentes de base**, em `src/components/ui/`: os que Trono, Ranking, Ligas e Moedas usam já existem. `Barras` e `Cracha` nascem com a primeira tela que precisar deles.
 3. **Tela representativa: Trono e Recibo.** Exercita quase todos os componentes e o fluxo central.
 4. **Revisão visual** no navegador e depois em aparelho: 360 dp, tela alta, dois temas, fonte ampliada. Pausa para aprovação.
 5. **Navegação e demais telas**: Ranking e Ligas, Moedas, Cuiter, Histórico, Perfil, Entrar, painéis, Retrospectiva, imagens, Administração.
 6. **Controle de qualidade** por tela, com a lista abaixo.
 
-Regras: regras de negócio e modelo de dados não mudam. Em `groupService`, a leitura de ligas passou a devolver a falha em vez de uma lista vazia, para a tela não dizer "Nenhuma liga ainda" sem conexão, e as mensagens usam "liga" no lugar de "grupo". Telas novas e antigas convivem durante a migração. Antes de cada etapa, consultar a documentação do Expo 58.
+Regras: regras de negócio e modelo de dados não mudam. Em `groupService`, a leitura de ligas passou a devolver a falha em vez de uma lista vazia, para a tela não dizer "Nenhuma liga ainda" sem conexão, e as mensagens usam "liga" no lugar de "grupo". Em `poopcoinService`, os dois ouvintes do extrato avisam quando falham, pelo mesmo motivo, e quatro mensagens de erro foram reescritas; preços, limites e gravações são os mesmos. Telas novas e antigas convivem durante a migração. Antes de cada etapa, consultar a documentação do Expo 58.
 
-**A verificar no aparelho**: teclado sobre o `Folheto` nos formulários de liga, voltar do Android dentro de uma liga, texto curvo do trinco em `react-native-svg` (alternativa: texto reto na janela), giro do pino, traço do risco no recibo, captura das imagens com as fontes novas.
+**A verificar no aparelho**: teclado sobre o `Folheto` nos formulários de liga e no envio, seletor de Moedas preso no topo ao rolar, voltar do Android dentro de uma liga, texto curvo do trinco em `react-native-svg` (alternativa: texto reto na janela), giro do pino, traço do risco no recibo, captura das imagens com as fontes novas.
 
 **Lista por tela**: hierarquia, consistência, legibilidade, alinhamento, espaço, tamanhos de tela, vazio, carregando, erro, acessibilidade e personalidade. Teste final: sem o nome do app, a tela ainda parece do PrivadIn? Se não, volta para o desenho.
 

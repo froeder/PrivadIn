@@ -172,7 +172,8 @@ export async function fetchPoopcoinSettings(): Promise<{
 
 export function listenPoopcoinTransactions(
   callback: (transactions: PoopcoinTransaction[]) => void,
-  maxCount = 50
+  maxCount = 50,
+  onErro?: () => void
 ): Unsubscribe {
   const q = query(poopcoinTransactionsRef, orderBy("sequence", "desc"), limit(maxCount));
   return onSnapshot(
@@ -186,6 +187,7 @@ export function listenPoopcoinTransactions(
     },
     (err) => {
       console.error("Error listening to poopcoin transactions:", err);
+      onErro?.();
     }
   );
 }
@@ -193,7 +195,8 @@ export function listenPoopcoinTransactions(
 export function listenUserPoopcoinTransactions(
   userId: string,
   callback: (transactions: PoopcoinTransaction[]) => void,
-  maxCount = 50
+  maxCount = 50,
+  onErro?: () => void
 ): Unsubscribe {
   const q = query(
     poopcoinTransactionsRef,
@@ -212,6 +215,7 @@ export function listenUserPoopcoinTransactions(
     },
     (err) => {
       console.error("Error listening to user poopcoin transactions:", err);
+      onErro?.();
     }
   );
 }
@@ -240,10 +244,10 @@ export async function transferPoopcoins(
   const reason = reasonValue ? normalizePoopcoinReason(reasonValue) : null;
 
   if (amount <= 0) {
-    throw new Error("Informe uma quantidade inteira positiva de Poopcoins.");
+    throw new Error("Informe uma quantidade inteira maior que zero.");
   }
   if (!targetUid) {
-    throw new Error("Informe o ID do destinatário.");
+    throw new Error("Informe o ID de quem vai receber.");
   }
   if (targetUid === sender.uid) {
     throw new Error("Você não pode transferir Poopcoins para si mesmo.");
@@ -269,7 +273,7 @@ export async function transferPoopcoins(
     }
 
     if (!recipientData || recipientData.isActive === false) {
-      throw new Error("Destinatário não encontrado ou inativo no sistema.");
+      throw new Error("Esse ID não é de nenhuma conta ativa.");
     }
 
     const currentBalance = Number(senderData.poopcoinBalance ?? 0);
@@ -856,7 +860,7 @@ export async function buyShopItem(
       }
       const availableStock = itemData.currentStock ?? itemData.initialStock ?? 10;
       if (availableStock <= 0) {
-        throw new Error("Este item está ESGOTADO!");
+        throw new Error("Este item esgotou.");
       }
       effectiveItem = {
         ...itemData,
@@ -864,7 +868,7 @@ export async function buyShopItem(
       };
     } else {
       if ((effectiveItem.currentStock ?? 10) <= 0) {
-        throw new Error("Este item está ESGOTADO!");
+        throw new Error("Este item esgotou.");
       }
     }
 
@@ -888,7 +892,7 @@ export async function buyShopItem(
       (effectiveItem.category === "badge" && (userData.equippedBadge === effectiveItem.icon || userData.equippedBadge === item.icon))
     );
     if (alreadyOwned) {
-      throw new Error("Você já possui este item em seu inventário! O limite da loja é de apenas 1 unidade de cada item por usuário.");
+      throw new Error("Esse item já é seu. A Loja vende um de cada por pessoa.");
     }
 
     const previousHash = String(headSnap.data()?.lastHash ?? GENESIS_HASH);
