@@ -14,6 +14,7 @@ import {
   Timestamp,
 } from "firebase/firestore";
 import { db } from "./firebase";
+import { avisarEdicao } from "./pushService";
 import {
   AdminAuditLog,
   AdminAuditAction,
@@ -583,6 +584,8 @@ export async function resetWeeklyCompetition(
   opCount++;
 
   await currentBatch.commit();
+
+  void avisarEdicao(editionRecord);
 
   return {
     newEdition: nextEdition,

@@ -23,6 +23,12 @@ service cloud.firestore {
         );
     }
 
+    // Tem perfil no app e não foi banido
+    function isActiveAccount() {
+      return signedIn()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get("isActive", true) != false;
+    }
+
     function isPlayerRoleOnCreate() {
       return request.resource.data.role == "player";
     }
@@ -405,6 +411,18 @@ service cloud.firestore {
     // DADOS PRIVADOS DO USUÁRIO
     match /user_private/{userId} {
       allow read, write: if isOwner(userId);
+    }
+
+    // APARELHOS QUE RECEBEM AVISOS
+    // Não há servidor: quem pontua envia o aviso, então as contas ativas leem os endereços
+    match /push_tokens/{userId} {
+      allow read: if isOwner(userId) || isActiveAccount();
+      allow create, update: if isOwner(userId)
+        && request.resource.data.keys().hasOnly(["tokens", "pontos", "updatedAt"])
+        && request.resource.data.get("tokens", []) is list
+        && request.resource.data.get("tokens", []).size() <= 5
+        && request.resource.data.get("pontos", true) is bool;
+      allow delete: if isOwner(userId);
     }
 
     // LOGS DE AUDITORIA (ADMIN)
