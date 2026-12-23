@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
+  Animated,
   BackHandler,
-  FlatList,
   Pressable,
   RefreshControl,
   StyleSheet,
@@ -25,7 +25,17 @@ import { useTheme } from "../hooks/useTheme";
 import { ESPACO, FONTE } from "../theme";
 import { mensagemDe } from "../utils/erros";
 import { nomeDe, nomeQuebravel } from "../utils/placar";
-import { Conversa, Escrever, MARGEM_PAPEL, Post, Rolo, useLarguraPapel } from "../components/cuiter";
+import {
+  Conversa,
+  EIXO_ROLO,
+  Escrever,
+  MARGEM_PAPEL,
+  Post,
+  Rolo,
+  VISIVEL,
+  useLarguraPapel,
+  useRolo,
+} from "../components/cuiter";
 import TransferPoopcoinsModal from "../components/TransferPoopcoinsModal";
 import UserAvatar from "../components/UserAvatar";
 import UserProfileModal from "../components/UserProfileModal";
@@ -80,6 +90,7 @@ export default function CuiterScreen({
   // Indefinido enquanto carrega; nulo quando falhou
   const [posts, setPosts] = useState<CuiterPost[] | null | undefined>(undefined);
   const [tentativa, setTentativa] = useState(0);
+  const { rolagem, gasto, acaba, aoVer, aoRolar } = useRolo(posts?.length ?? 0);
   const [atualizando, setAtualizando] = useState(false);
   const [custo, setCusto] = useState(DEFAULT_CUITER_POST_COST);
 
@@ -326,17 +337,21 @@ export default function CuiterScreen({
       >
         <Cabecalho titulo="Cuiter" />
         {aberta ? null : aviso}
-        <Rolo />
-        <FlatList
+        <Rolo rolagem={rolagem} gasto={gasto} />
+        <Animated.FlatList
           ref={lista}
           data={posts ?? []}
-          keyExtractor={(post) => post.id}
-          contentContainerStyle={{
-            width: largura,
-            alignSelf: "center",
-            backgroundColor: colors.louca,
-          }}
-          renderItem={({ item }) => (
+          keyExtractor={(post: CuiterPost) => post.id}
+          style={estilos.feed}
+          contentContainerStyle={[
+            estilos.papel,
+            { width: largura, backgroundColor: colors.louca },
+          ]}
+          onScroll={aoRolar}
+          scrollEventThrottle={16}
+          onViewableItemsChanged={aoVer}
+          viewabilityConfig={VISIVEL}
+          renderItem={({ item }: { item: CuiterPost }) => (
             <Post
               post={item}
               uid={user.uid}
@@ -349,9 +364,11 @@ export default function CuiterScreen({
           ListEmptyComponent={semPosts()}
           ListFooterComponent={
             <>
-              {(posts?.length ?? 0) >= TAMANHO_FEED ? (
-                <Texto estilo="apoio" cor={colors.tinta2} style={estilos.limite}>
-                  Os {TAMANHO_FEED} posts mais recentes.
+              {acaba && posts?.length ? (
+                <Texto cor={colors.tinta2} style={estilos.limite}>
+                  {posts.length >= TAMANHO_FEED
+                    ? `Acabou o papel. Estes são os ${TAMANHO_FEED} posts mais recentes.`
+                    : "Acabou o papel."}
                 </Texto>
               ) : null}
               <View style={[estilos.fim, { backgroundColor: colors.rosa }]}>
@@ -363,6 +380,7 @@ export default function CuiterScreen({
             <RefreshControl
               refreshing={atualizando}
               onRefresh={atualizar}
+              progressViewOffset={EIXO_ROLO}
               tintColor={colors.tinta}
               colors={[colors.livre]}
             />
@@ -424,5 +442,12 @@ const estilos = StyleSheet.create({
   },
   pergunta: { flex: 1 },
   limite: { padding: MARGEM_PAPEL },
-  fim: { paddingBottom: ESPACO.p20 },
+  papel: { alignSelf: "center", paddingTop: EIXO_ROLO },
+  // Passa 1 ponto do papel, senão sobra um fio claro em volta da parede
+  fim: {
+    alignItems: "center",
+    marginHorizontal: -1,
+    marginBottom: -1,
+    paddingBottom: ESPACO.p20,
+  },
 });

@@ -19,7 +19,6 @@ import {
 } from "../ui";
 import Autor from "./Autor";
 import Post from "./Post";
-import Rolo from "./Rolo";
 import { MARGEM_PAPEL, useLarguraPapel } from "./papel";
 
 interface RespostaProps {
@@ -74,7 +73,7 @@ interface ConversaProps {
   onApagar: (resposta: CuiterComment) => void;
 }
 
-/** Um post e suas respostas. Fica sobre o feed, que continua na mesma posição. */
+/** Um post e suas respostas, numa folha destacada. O feed continua na mesma posição por baixo. */
 export default function Conversa({
   post,
   user,
@@ -144,7 +143,6 @@ export default function Conversa({
         </Texto>
       </View>
       {aviso}
-      <Rolo />
       <FlatList
         ref={lista}
         data={respostas ?? []}
@@ -155,7 +153,12 @@ export default function Conversa({
           backgroundColor: colors.louca,
         }}
         ListHeaderComponent={
-          <Post post={post} uid={user.uid} onAutor={onAutor} onReagir={onReagir} />
+          <>
+            <View style={[estilos.comeco, { backgroundColor: colors.rosa }]}>
+              <Serrilha largura={largura} comeco />
+            </View>
+            <Post post={post} uid={user.uid} onAutor={onAutor} onReagir={onReagir} />
+          </>
         }
         ListEmptyComponent={semRespostas()}
         renderItem={({ item }) => (
@@ -195,6 +198,13 @@ const estilos = StyleSheet.create({
   // Alinha com o nome, depois do avatar de 32
   recuo: { paddingLeft: 42 },
   acoes: { flexDirection: "row", gap: ESPACO.p20 },
-  fim: { paddingBottom: ESPACO.p20 },
+  // Passa 1 ponto do papel, senão sobra um fio claro em volta da parede
+  fim: {
+    alignItems: "center",
+    marginHorizontal: -1,
+    marginBottom: -1,
+    paddingBottom: ESPACO.p20,
+  },
+  comeco: { alignItems: "center", marginHorizontal: -1, marginTop: -1, paddingTop: 1 },
   rodape: { alignSelf: "center", paddingHorizontal: ESPACO.p20, paddingVertical: ESPACO.p12 },
 });

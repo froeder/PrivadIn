@@ -271,7 +271,7 @@ Séria no tom, absurda no assunto. O vocabulário atual fica: "Registrar cagada"
 | `MensagemErro` | Falha ao enviar, logo acima do botão | `Alert.alert` de erro |
 | `Podio` | Três portas de cabine, uma por colocado | Pódio |
 | `Classificacao` | Pódio, sua posição e lista; igual na firma e nas ligas | Listas do Ranking e das Ligas |
-| `Rolo` | Suporte e rolo de onde sai o papel do Cuiter | Banner do feed |
+| `Rolo` | Suporte e rolo no topo do Cuiter; gira e afina com a rolagem | Banner do feed |
 | `Picote` e `Serrilha` | Linha de destacar e fim cortado do papel; no Recibo e no Cuiter | Bordas de card |
 | `Moeda` | A poopcoin em latão, igual nos dois temas | Emojis de moeda |
 | `Recibo` | Papel com valores do registro | `PoopRewardModal` |
@@ -340,11 +340,11 @@ Séria no tom, absurda no assunto. O vocabulário atual fica: "Registrar cagada"
 
 **Minhas ligas.** Lista de ligas com sua posição na semana. Dentro de cada uma, o mesmo ranking da firma: nome, descrição, edição e "Convidar" ficam na parede, acima das portas. Convidar abre o código em tamanho de placar, com "Enviar convite" e "Copiar código"; a mesma folha aparece logo depois de criar a liga. No fim da lista ficam "Administrar liga" (nome, descrição, pessoas e exclusão) e "Sair da liga". Quem já administra uma liga não vê "Criar liga", e a tela diz por quê. Remover, excluir e sair confirmam no próprio `Folheto`, com o nome no botão.
 
-**Cuiter.** O feed é papel que sai do rolo: posts separados por picote, sem caixa, e a parede rosa dos dois lados. Ao rolar, o papel volta a enrolar por baixo do suporte, que fica fixo; depois do último post, a borda é serrilhada. A caixa de escrever ocupava 45% da tela, fixa; agora é a primeira linha do papel, com o custo real, e abre em `Folheto` com contador e botão "Publicar por 1 PC". O que foi escrito fica guardado se o painel fechar. Sem saldo, o botão diz quanto falta e há um caminho para Moedas. O selo de custo saiu de cada post.
+**Cuiter.** O feed é papel que sai do rolo: posts separados por picote, sem caixa, e a parede rosa dos dois lados. O rolo fica preso no topo, com o papel pendurado: ele gira junto com o dedo, afina conforme os posts acabam e, no fim do feed, sobra o tubo de papelão. Depois do último post vem "Acabou o papel" e a borda serrilhada. Voltar ao topo enche o rolo de novo. Um feed que cabe na tela não gasta papel. A caixa de escrever ocupava 45% da tela, fixa; agora é a primeira linha do papel, com o custo real, e abre em `Folheto` com contador e botão "Publicar por 1 PC". O que foi escrito fica guardado se o painel fechar. Sem saldo, o botão diz quanto falta e há um caminho para Moedas. O selo de custo saiu de cada post.
 
 As três reações continuam: coração, cocô e "kkk". A sua fica marcada em rosa e em negrito; se não salvar, ela volta ao que era e a tela avisa.
 
-*Conversa.* Abre sobre o feed, que não perde a posição, e o voltar do Android leva de volta. Mostra o post, as respostas em ordem e a quem cada uma responde. Responder usa o mesmo `Folheto` do post, com o trecho citado. Quem escreveu, ou um admin, apaga com confirmação.
+*Conversa.* É uma folha destacada, serrilhada nas duas pontas e sem rolo. Abre sobre o feed, que não perde a posição, e o voltar do Android leva de volta. Mostra o post, as respostas em ordem e a quem cada uma responde. Responder usa o mesmo `Folheto` do post, com o trecho citado. Quem escreveu, ou um admin, apaga com confirmação.
 
 **Moedas.** Saldo na parede, com Enviar e Copiar meu ID. Se houver bônus de convite, a linha do saldo diz quanto dele só vale no Cuiter e na Loja. O seletor Extrato, Loja, Emissão prende no topo ao rolar, e a seção nova começa do começo.
 
@@ -409,7 +409,9 @@ O confete multicolorido sai: o recibo e o risco dizem a mesma coisa com material
 
 O resto só responde ao toque: painel sobe em 240 ms, reação cresce de leve, seletor troca sem deslizar. Nada anima sozinho em repouso, exceto o anel do cooldown, que acompanha o tempo real.
 
-Com "reduzir movimento" ligado, as trocas são imediatas. Tudo é feito com `Animated` do React Native. Vibração curta no trinco é opcional e exigiria uma dependência nativa.
+No Cuiter, o rolo responde à rolagem: as linhas de destacar giram na mesma medida em que o papel sobe, e param quando o dedo para.
+
+Com "reduzir movimento" ligado, as trocas são imediatas e o rolo do Cuiter não gira, só afina. Tudo é feito com `Animated` do React Native. Vibração curta no trinco é opcional e exigiria uma dependência nativa.
 
 ---
 
@@ -429,7 +431,7 @@ Com "reduzir movimento" ligado, as trocas são imediatas. Tudo é feito com `Ani
 
 ## 10. Implementação
 
-Aprovada. Os itens 1 a 3 estão feitos; o 4 foi feito no navegador e falta em aparelho. No item 5, Ranking, Ligas, Moedas e o envio estão aprovados; Cuiter está pronto e espera revisão.
+Aprovada. Os itens 1 a 3 estão feitos; o 4 foi feito no navegador e falta em aparelho. No item 5, Ranking, Ligas, Moedas, o envio e Cuiter estão aprovados.
 
 1. **Tokens**: `src/theme/` com cores dos dois temas, tipografia, espaço e raio. Fontes carregadas antes da primeira tela.
 2. **Componentes de base**, em `src/components/ui/`: os que Trono, Ranking, Ligas, Moedas e Cuiter usam já existem. `Barras` e `Cracha` nascem com a primeira tela que precisar deles.
