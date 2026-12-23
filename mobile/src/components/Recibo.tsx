@@ -2,14 +2,13 @@ import React, { useEffect, useRef } from "react";
 import { Animated, Easing, Modal, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Path } from "react-native-svg";
 import { useReduzirMovimento } from "../hooks/useReduzirMovimento";
 import { useTheme } from "../hooks/useTheme";
-import { ESPACO, LINHA } from "../theme";
+import { ESPACO } from "../theme";
 import { formatCurrency } from "../utils/currency";
 import { formatarDuracao, formatarDias } from "../utils/format";
 import { toRoman } from "../utils/roman";
-import { Botao, Riscos, Texto, Trinco } from "./ui";
+import { Botao, Picote, Riscos, Serrilha, Texto, Trinco } from "./ui";
 
 export interface DadosRecibo {
   pontos: number;
@@ -29,16 +28,6 @@ interface ReciboProps {
 }
 
 const LARGURA_PAPEL = 310;
-const DENTES = 20;
-
-function serrilha(largura: number): string {
-  const passo = largura / DENTES;
-  let d = `M0 0H${largura}`;
-  for (let i = 1; i <= DENTES; i++) {
-    d += `L${largura - i * passo + passo / 2} 10L${largura - i * passo} 0`;
-  }
-  return `${d}z`;
-}
 
 function textoDoRisco({ riscoNovo, sequencia }: DadosRecibo): string {
   if (!riscoNovo) return "O risco de hoje já estava na sua porta.";
@@ -128,18 +117,17 @@ export default function Recibo({ dados, onFechar }: ReciboProps) {
                   Edição {toRoman(dados.edicao)}, {dados.hora}
                 </Texto>
                 {itens.map(([nome, valor]) => (
-                  <View
-                    key={nome}
-                    accessible
-                    style={[estilos.item, { borderBottomColor: colors.rejunte }]}
-                  >
-                    <Texto cor={colors.tinta2} style={estilos.nome}>
-                      {nome}
-                    </Texto>
-                    <Texto estilo="nome" tabular>
-                      {valor}
-                    </Texto>
-                  </View>
+                  <React.Fragment key={nome}>
+                    <View accessible style={estilos.item}>
+                      <Texto cor={colors.tinta2} style={estilos.nome}>
+                        {nome}
+                      </Texto>
+                      <Texto estilo="nome" tabular>
+                        {valor}
+                      </Texto>
+                    </View>
+                    <Picote />
+                  </React.Fragment>
                 ))}
                 <View accessible style={estilos.sequencia}>
                   <Texto cor={colors.tinta2} style={estilos.nome}>
@@ -157,9 +145,7 @@ export default function Recibo({ dados, onFechar }: ReciboProps) {
                 </Texto>
                 <Botao onPress={onFechar}>Glória ao trono</Botao>
               </View>
-              <Svg width={papel} height={10} viewBox={`0 0 ${papel} 10`}>
-                <Path d={serrilha(papel)} fill={colors.louca} />
-              </Svg>
+              <Serrilha largura={papel} />
             </Animated.View>
           </ScrollView>
         </View>
@@ -187,8 +173,6 @@ const estilos = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     minHeight: 48,
-    borderBottomWidth: LINHA,
-    borderStyle: "dashed",
   },
   nome: { flex: 1 },
   sequencia: { flexDirection: "row", alignItems: "center", minHeight: 48 },

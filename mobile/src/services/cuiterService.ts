@@ -436,14 +436,19 @@ export async function createCuiterComment(
 
   await runTransaction(db, async (transaction) => {
     const userRef = doc(db, "users", user.uid);
-    const [userSnapshot, headSnapshot] = await Promise.all([
+    // O Firestore recusa a transação se houver leitura depois de uma gravação
+    const [userSnapshot, headSnapshot, postSnapshot] = await Promise.all([
       transaction.get(userRef),
       transaction.get(poopcoinChainHeadRef),
+      transaction.get(postRef),
     ]);
 
     const userData = userSnapshot.data() as AppUser | undefined;
     if (!userData || userData.isActive === false) {
       throw new Error("Seu usuário não está ativo para responder.");
+    }
+    if (!postSnapshot.exists()) {
+      throw new Error("Esse post não existe mais.");
     }
 
     const liveBalance = Number(userData.poopcoinBalance ?? 0);
@@ -532,7 +537,6 @@ export async function createCuiterComment(
     });
 
     // 4. Cria a resposta e incrementa o contador do post
-    const postSnapshot = await transaction.get(postRef);
     const currentCommentsCount = Number(postSnapshot.data()?.commentsCount || 0);
 
     transaction.set(newCommentRef, commentData);

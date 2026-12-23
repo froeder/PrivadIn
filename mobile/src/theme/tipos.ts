@@ -14,6 +14,7 @@ export type EstiloTexto =
   | "titulo"
   | "secao"
   | "nome"
+  | "fala"
   | "texto"
   | "apoio"
   | "aba";
@@ -24,6 +25,8 @@ export const TIPOS: Record<EstiloTexto, TextStyle> = {
   titulo: { fontFamily: FONTE.gabarito800, fontSize: 28, lineHeight: 32, letterSpacing: -0.3 },
   secao: { fontFamily: FONTE.gabarito800, fontSize: 20, lineHeight: 26, letterSpacing: -0.2 },
   nome: { fontFamily: FONTE.gabarito600, fontSize: 18, lineHeight: 24 },
+  // O que as pessoas escrevem no Cuiter
+  fala: { fontFamily: FONTE.barlow500, fontSize: 20, lineHeight: 26 },
   texto: { fontFamily: FONTE.barlow500, fontSize: 16, lineHeight: 24 },
   apoio: { fontFamily: FONTE.barlow500, fontSize: 14, lineHeight: 20 },
   aba: { fontFamily: FONTE.barlow500, fontSize: 12.5, lineHeight: 16 },
@@ -36,6 +39,7 @@ export const ESCALA_MAXIMA: Record<EstiloTexto, number> = {
   titulo: 1.15,
   secao: 1.3,
   nome: 1.3,
+  fala: 1.3,
   texto: 1.3,
   apoio: 1.3,
   aba: 1.15,

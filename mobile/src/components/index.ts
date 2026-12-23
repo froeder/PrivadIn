@@ -14,7 +14,6 @@ export { Card, MetricCard } from "./Card";
 export { default as ChangePasswordModal } from "./ChangePasswordModal";
 export { default as LoginPasswordModal } from "./LoginPasswordModal";
 export { default as AchievementsGrid } from "./AchievementsGrid";
-export { default as CuiterThreadModal } from "./CuiterThreadModal";
 export { default as Recibo } from "./Recibo";
 export { default as PoopcoinWalletCard } from "./PoopcoinWalletCard";
 export { default as TermsModal } from "./TermsModal";

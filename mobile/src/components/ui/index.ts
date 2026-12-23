@@ -10,8 +10,10 @@ export { default as Folheto } from "./Folheto";
 export { default as Linha } from "./Linha";
 export { default as MensagemErro } from "./MensagemErro";
 export { default as Pictograma } from "./Pictograma";
+export { default as Picote } from "./Picote";
 export { default as Riscos } from "./Riscos";
 export { default as Secao } from "./Secao";
+export { default as Serrilha } from "./Serrilha";
 export { Abas, Seletor, type Opcao } from "./Seletor";
 export { default as Texto } from "./Texto";
 export {

@@ -1,6 +1,6 @@
 # PrivadIn mobile: design
 
-Estado: **aprovado, em implementação**. Prontos: tokens, componentes de base, barra de cinco abas, Trono, Recibo, Ranking, Ligas, Moedas e o envio de poopcoins. As outras telas ainda têm o visual antigo, sob o cabeçalho novo. Este arquivo vale para `/mobile`; a versão web antiga em `/src` saiu de uso e está fora do escopo.
+Estado: **aprovado, em implementação**. Prontos: tokens, componentes de base, barra de cinco abas, Trono, Recibo, Ranking, Ligas, Moedas, o envio de poopcoins e Cuiter. As outras telas ainda têm o visual antigo, sob o cabeçalho novo. Este arquivo vale para `/mobile`; a versão web antiga em `/src` saiu de uso e está fora do escopo.
 
 Mockups: https://claude.ai/artifact/6ddrFKhnnSTJJpFb4J7b9c (privado). Os dados que aparecem neles são exemplos.
 
@@ -219,11 +219,12 @@ Consequência: **sobre parede colorida, texto é sempre `tinta`**. Nada de `tint
 | `titulo` | Gabarito 800 | 28 / 32 | Nome da tela |
 | `secao` | Gabarito 800 | 20 / 26 | Seções |
 | `nome` | Gabarito 600 | 18 / 24 | Nomes, botões, linhas de lista |
+| `fala` | Barlow 500 | 20 / 26 | O que as pessoas escrevem no Cuiter |
 | `texto` | Barlow 500 | 16 / 24 | Leitura |
 | `apoio` | Barlow 500 | 14 / 20 | Secundário, menor texto de leitura |
 | `aba` | Barlow 500 e 700 | 12,5 / 16 | Só o rótulo da barra inferior |
 
-Regras: só a primeira letra maiúscula, sem rótulos em caixa alta; numerais tabulares em valores, posições e tempo; peso 800 no máximo uma vez por bloco. São 8 estilos no lugar de 35 tamanhos.
+Regras: só a primeira letra maiúscula, sem rótulos em caixa alta; numerais tabulares em valores, posições e tempo; peso 800 no máximo uma vez por bloco. São 9 estilos no lugar de 35 tamanhos.
 
 ### 3.3 Espaço e grade
 
@@ -270,6 +271,8 @@ Séria no tom, absurda no assunto. O vocabulário atual fica: "Registrar cagada"
 | `MensagemErro` | Falha ao enviar, logo acima do botão | `Alert.alert` de erro |
 | `Podio` | Três portas de cabine, uma por colocado | Pódio |
 | `Classificacao` | Pódio, sua posição e lista; igual na firma e nas ligas | Listas do Ranking e das Ligas |
+| `Rolo` | Suporte e rolo de onde sai o papel do Cuiter | Banner do feed |
+| `Picote` e `Serrilha` | Linha de destacar e fim cortado do papel; no Recibo e no Cuiter | Bordas de card |
 | `Moeda` | A poopcoin em latão, igual nos dois temas | Emojis de moeda |
 | `Recibo` | Papel com valores do registro | `PoopRewardModal` |
 | `Cracha` | Identidade e troféus | Cabeçalho do perfil |
@@ -337,7 +340,11 @@ Séria no tom, absurda no assunto. O vocabulário atual fica: "Registrar cagada"
 
 **Minhas ligas.** Lista de ligas com sua posição na semana. Dentro de cada uma, o mesmo ranking da firma: nome, descrição, edição e "Convidar" ficam na parede, acima das portas. Convidar abre o código em tamanho de placar, com "Enviar convite" e "Copiar código"; a mesma folha aparece logo depois de criar a liga. No fim da lista ficam "Administrar liga" (nome, descrição, pessoas e exclusão) e "Sair da liga". Quem já administra uma liga não vê "Criar liga", e a tela diz por quê. Remover, excluir e sair confirmam no próprio `Folheto`, com o nome no botão.
 
-**Cuiter.** O feed é um rolo de papel: posts separados por picote, sem caixa. A caixa de escrever ocupa hoje 45% da tela, fixa; passa a ser uma linha com o custo real, que abre em `Folheto` ao tocar, com contador e botão "Publicar por 1 PC". Sem saldo, o botão diz quanto falta e leva a Moedas. O selo de custo sai de cada post. Curtir, rir e responder em linha, com área de toque completa.
+**Cuiter.** O feed é papel que sai do rolo: posts separados por picote, sem caixa, e a parede rosa dos dois lados. Ao rolar, o papel volta a enrolar por baixo do suporte, que fica fixo; depois do último post, a borda é serrilhada. A caixa de escrever ocupava 45% da tela, fixa; agora é a primeira linha do papel, com o custo real, e abre em `Folheto` com contador e botão "Publicar por 1 PC". O que foi escrito fica guardado se o painel fechar. Sem saldo, o botão diz quanto falta e há um caminho para Moedas. O selo de custo saiu de cada post.
+
+As três reações continuam: coração, cocô e "kkk". A sua fica marcada em rosa e em negrito; se não salvar, ela volta ao que era e a tela avisa.
+
+*Conversa.* Abre sobre o feed, que não perde a posição, e o voltar do Android leva de volta. Mostra o post, as respostas em ordem e a quem cada uma responde. Responder usa o mesmo `Folheto` do post, com o trecho citado. Quem escreveu, ou um admin, apaga com confirmação.
 
 **Moedas.** Saldo na parede, com Enviar e Copiar meu ID. Se houver bônus de convite, a linha do saldo diz quanto dele só vale no Cuiter e na Loja. O seletor Extrato, Loja, Emissão prende no topo ao rolar, e a seção nova começa do começo.
 
@@ -422,18 +429,18 @@ Com "reduzir movimento" ligado, as trocas são imediatas. Tudo é feito com `Ani
 
 ## 10. Implementação
 
-Aprovada. Os itens 1 a 3 estão feitos; o 4 foi feito no navegador e falta em aparelho. No item 5, Ranking e Ligas estão aprovados; Moedas e o envio estão prontos e esperam revisão.
+Aprovada. Os itens 1 a 3 estão feitos; o 4 foi feito no navegador e falta em aparelho. No item 5, Ranking, Ligas, Moedas e o envio estão aprovados; Cuiter está pronto e espera revisão.
 
 1. **Tokens**: `src/theme/` com cores dos dois temas, tipografia, espaço e raio. Fontes carregadas antes da primeira tela.
-2. **Componentes de base**, em `src/components/ui/`: os que Trono, Ranking, Ligas e Moedas usam já existem. `Barras` e `Cracha` nascem com a primeira tela que precisar deles.
+2. **Componentes de base**, em `src/components/ui/`: os que Trono, Ranking, Ligas, Moedas e Cuiter usam já existem. `Barras` e `Cracha` nascem com a primeira tela que precisar deles.
 3. **Tela representativa: Trono e Recibo.** Exercita quase todos os componentes e o fluxo central.
 4. **Revisão visual** no navegador e depois em aparelho: 360 dp, tela alta, dois temas, fonte ampliada. Pausa para aprovação.
 5. **Navegação e demais telas**: Ranking e Ligas, Moedas, Cuiter, Histórico, Perfil, Entrar, painéis, Retrospectiva, imagens, Administração.
 6. **Controle de qualidade** por tela, com a lista abaixo.
 
-Regras: regras de negócio e modelo de dados não mudam. Em `groupService`, a leitura de ligas passou a devolver a falha em vez de uma lista vazia, para a tela não dizer "Nenhuma liga ainda" sem conexão, e as mensagens usam "liga" no lugar de "grupo". Em `poopcoinService`, os dois ouvintes do extrato avisam quando falham, pelo mesmo motivo, e quatro mensagens de erro foram reescritas; preços, limites e gravações são os mesmos. Telas novas e antigas convivem durante a migração. Antes de cada etapa, consultar a documentação do Expo 58.
+Regras: regras de negócio e modelo de dados não mudam. Em `groupService`, a leitura de ligas passou a devolver a falha em vez de uma lista vazia, para a tela não dizer "Nenhuma liga ainda" sem conexão, e as mensagens usam "liga" no lugar de "grupo". Em `poopcoinService`, os dois ouvintes do extrato avisam quando falham, pelo mesmo motivo, e quatro mensagens de erro foram reescritas; preços, limites e gravações são os mesmos. Em `cuiterService`, responder a um post falhava sempre, porque a transação lia o post depois de gravar, e o Firestore recusa essa ordem; a leitura passou para o começo. Telas novas e antigas convivem durante a migração. Antes de cada etapa, consultar a documentação do Expo 58.
 
-**A verificar no aparelho**: teclado sobre o `Folheto` nos formulários de liga e no envio, seletor de Moedas preso no topo ao rolar, voltar do Android dentro de uma liga, texto curvo do trinco em `react-native-svg` (alternativa: texto reto na janela), giro do pino, traço do risco no recibo, captura das imagens com as fontes novas.
+**A verificar no aparelho**: teclado sobre o `Folheto` nos formulários de liga, no envio e ao escrever no Cuiter, seletor de Moedas preso no topo ao rolar, voltar do Android dentro de uma liga, texto curvo do trinco em `react-native-svg` (alternativa: texto reto na janela), giro do pino, traço do risco no recibo, captura das imagens com as fontes novas.
 
 **Lista por tela**: hierarquia, consistência, legibilidade, alinhamento, espaço, tamanhos de tela, vazio, carregando, erro, acessibilidade e personalidade. Teste final: sem o nome do app, a tela ainda parece do PrivadIn? Se não, volta para o desenho.
 
