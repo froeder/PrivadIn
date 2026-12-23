@@ -27,6 +27,26 @@ import {
 } from "firebase/firestore";
 import { auth, db } from "./firebase";
 import { AppSettings, AppUser } from "../types";
+import { mensagemDe } from "../utils/erros";
+
+/** Falha de entrada. O `codigo` deixa a tela de Entrar escrever a mensagem no idioma dela. */
+function falhaDeEntrada(mensagem: string, codigo = "") {
+  return Object.assign(new Error(mensagem), { codigo });
+}
+
+const comCodigo = (error: any) =>
+  falhaDeEntrada(getAuthErrorMessage(error), error?.codigo ?? error?.code);
+
+/**
+ * Cadastro e troca de senha abrem uma sessão no meio do caminho. Até terminarem, ela não conta como
+ * entrada: o app criaria o perfil com o começo do e-mail antes de o apelido ser gravado.
+ */
+let sessaoProvisoria: Promise<unknown> = Promise.resolve();
+
+function semEntrarAinda<T>(acao: Promise<T>): Promise<T> {
+  sessaoProvisoria = acao.catch(() => undefined);
+  return acao;
+}
 
 export function getAuthErrorMessage(error: unknown): string {
   if (!error) return "Ocorreu um erro desconhecido.";
@@ -55,7 +75,11 @@ export function getAuthErrorMessage(error: unknown): string {
 }
 
 export function listenAuthState(callback: (user: User | null) => void) {
-  return onAuthStateChanged(auth, callback);
+  return onAuthStateChanged(auth, async (user) => {
+    await sessaoProvisoria;
+    // Se a sessão mudou durante a espera, o próximo aviso cuida dela
+    if (user?.uid === auth.currentUser?.uid) callback(auth.currentUser);
+  });
 }
 
 export async function getUserProfile(uid: string): Promise<AppUser | null> {
@@ -96,6 +120,8 @@ export async function createRegistrationAttempt({
   }
 }
 
+export const CONTA_DESATIVADA = "conta-desativada";
+
 export async function ensureUserProfile(
   firebaseUser: User,
   nameHint?: string,
@@ -110,7 +136,7 @@ export async function ensureUserProfile(
     const data = snap.data() as any;
     if (data.isActive === false) {
       await fbSignOut(auth);
-      throw new Error("Este usuário foi desativado por um administrador.");
+      throw falhaDeEntrada("Este usuário foi desativado por um administrador.", CONTA_DESATIVADA);
     }
     if (isAdminEmail && data.role !== "admin") {
       await updateDoc(userRef, { role: "admin" }).catch(console.warn);
@@ -164,12 +190,12 @@ export async function joinGroup(user: { uid: string }, groupCode: string): Promi
   await runTransaction(db, async (transaction) => {
     const snap = await transaction.get(groupRef);
     if (!snap.exists()) {
-      throw new Error(`Grupo com código "${code}" não encontrado.`);
+      throw new Error(`Nenhuma liga usa o código ${code}.`);
     }
 
     const groupData = snap.data() as any;
     if (groupData.deletedAt) {
-      throw new Error("Este grupo foi desativado.");
+      throw new Error("Esta liga foi desativada.");
     }
 
     const memberIds = Array.isArray(groupData.memberIds) ? groupData.memberIds : [];
@@ -186,36 +212,51 @@ export async function joinGroup(user: { uid: string }, groupCode: string): Promi
   return code;
 }
 
+/** O código da liga nunca impede a entrada. Devolve o que deu errado, para a tela contar. */
+async function entrarNaLiga(profile: AppUser, groupCode?: string): Promise<string | null> {
+  if (!groupCode?.trim()) return null;
+  try {
+    await joinGroup(profile, groupCode);
+    return null;
+  } catch (err: any) {
+    console.warn("Aviso ao vincular grupo:", err.message);
+    return mensagemDe(err, `Você ainda não está na liga ${groupCode.trim().toUpperCase()}.`);
+  }
+}
+
+interface Entrada {
+  user: User;
+  profile: AppUser;
+  falhaLiga: string | null;
+}
+
 export async function loginWithEmail(
   email: string,
   pass: string,
   groupCode?: string
-): Promise<{ user: User; profile: AppUser }> {
+): Promise<Entrada> {
   try {
     const cred = await signInWithEmailAndPassword(auth, email.trim().toLowerCase(), pass);
     const profile = await ensureUserProfile(cred.user);
+    const falhaLiga = await entrarNaLiga(profile, groupCode);
 
-    if (groupCode?.trim()) {
-      try {
-        await joinGroup(profile, groupCode.trim());
-      } catch (err: any) {
-        console.warn("Aviso ao vincular grupo:", err.message);
-      }
-    }
-
-    return { user: cred.user, profile };
+    return { user: cred.user, profile, falhaLiga };
   } catch (error) {
-    throw new Error(getAuthErrorMessage(error));
+    throw comCodigo(error);
   }
 }
 
-export async function registerWithEmail(
+export function registerWithEmail(...dados: Parameters<typeof criarConta>): Promise<Entrada> {
+  return semEntrarAinda(criarConta(...dados));
+}
+
+async function criarConta(
   email: string,
   pass: string,
   name: string,
   groupCode?: string,
   termsVersion = 1
-): Promise<{ user: User; profile: AppUser }> {
+): Promise<Entrada> {
   const cleanEmail = email.trim().toLowerCase();
   const trimmedName = name.trim();
 
@@ -233,28 +274,24 @@ export async function registerWithEmail(
     const isDuplicate = existingUsersSnap.docs.some((d) => d.id !== cred.user.uid);
     if (isDuplicate) {
       await cred.user.delete().catch(() => undefined);
-      await createRegistrationAttempt({
+      void createRegistrationAttempt({
         email: cleanEmail,
         status: "failed",
         groupCodeProvided: groupCode,
         message: `Apelido "${trimmedName}" já está em uso por outro competidor.`,
       });
-      throw new Error(
-        `O apelido "${trimmedName}" já está em uso por outro competidor. Escolha outro apelido.`
+      throw falhaDeEntrada(
+        `O apelido "${trimmedName}" já está em uso por outro competidor. Escolha outro apelido.`,
+        "apelido-em-uso"
       );
     }
 
     const profile = await ensureUserProfile(cred.user, trimmedName, true, termsVersion);
 
-    if (groupCode?.trim()) {
-      try {
-        await joinGroup(profile, groupCode.trim());
-      } catch (err: any) {
-        console.warn("Aviso ao vincular grupo:", err.message);
-      }
-    }
+    const falhaLiga = await entrarNaLiga(profile, groupCode);
 
-    await createRegistrationAttempt({
+    // Sem await: sem conexão, estas gravações só terminam quando a internet volta
+    void createRegistrationAttempt({
       email: cleanEmail,
       status: "account_created",
       groupCodeProvided: groupCode,
@@ -263,17 +300,17 @@ export async function registerWithEmail(
         : "Conta criada com aceite dos termos.",
     });
 
-    return { user: cred.user, profile };
+    return { user: cred.user, profile, falhaLiga };
   } catch (err: any) {
     if (err.message && !err.message.includes("já está em uso")) {
-      await createRegistrationAttempt({
+      void createRegistrationAttempt({
         email: cleanEmail,
         status: "failed",
         groupCodeProvided: groupCode,
         message: err.message || "Falha ao criar conta.",
       });
     }
-    throw new Error(getAuthErrorMessage(err));
+    throw comCodigo(err);
   }
 }
 
@@ -285,11 +322,17 @@ export async function sendPasswordReset(email: string): Promise<void> {
   try {
     await sendPasswordResetEmail(auth, normalized);
   } catch (error) {
-    throw new Error(getAuthErrorMessage(error));
+    throw comCodigo(error);
   }
 }
 
-export async function changePasswordWithCredentials(
+export function changePasswordWithCredentials(
+  ...dados: Parameters<typeof trocarSenhaSemEntrar>
+): Promise<void> {
+  return semEntrarAinda(trocarSenhaSemEntrar(...dados));
+}
+
+async function trocarSenhaSemEntrar(
   email: string,
   currentPass: string,
   newPass: string
@@ -305,11 +348,15 @@ export async function changePasswordWithCredentials(
     throw new Error("A nova senha não pode ser igual à senha atual.");
   }
 
-  const credential = await signInWithEmailAndPassword(auth, normalized, currentPass);
   try {
-    await updatePassword(credential.user, newPass);
-  } finally {
-    await fbSignOut(auth).catch(() => undefined);
+    const credential = await signInWithEmailAndPassword(auth, normalized, currentPass);
+    try {
+      await updatePassword(credential.user, newPass);
+    } finally {
+      await fbSignOut(auth).catch(() => undefined);
+    }
+  } catch (error) {
+    throw comCodigo(error);
   }
 }
 

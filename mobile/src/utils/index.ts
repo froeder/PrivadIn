@@ -88,14 +88,6 @@ export {
   getAchievements,
 } from "./achievements";
 
-// Weekly Ranking Share
-export {
-  RANKING_LIMIT,
-  ShareWeeklyRankingOptions,
-  generateRankingShareText,
-  shareWeeklyRanking,
-} from "./weeklyRankingShare";
-
 // Ranking calculations
 export {
   rankUsers,

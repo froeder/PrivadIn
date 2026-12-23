@@ -63,7 +63,7 @@ export function Abas<T extends string>({ opcoes, atual, onTrocar, fim }: AbasPro
   const { colors } = useTheme();
   return (
     <View style={estilos.abas}>
-      <View accessibilityRole="tablist" style={estilos.palavras}>
+      <View accessibilityRole="tablist" style={[estilos.palavras, !fim && estilos.quebra]}>
         {opcoes.map(({ valor, nome }) => {
           const aqui = valor === atual;
           return (
@@ -105,6 +105,8 @@ const estilos = StyleSheet.create({
   nome: { fontSize: 16, lineHeight: 20 },
   abas: { flexDirection: "row", alignItems: "center", paddingHorizontal: ESPACO.p20 },
   palavras: { flexDirection: "row", gap: ESPACO.p20 },
+  // Quando as palavras não cabem em uma linha, descem
+  quebra: { flexShrink: 1, flexWrap: "wrap", rowGap: 0 },
   palavra: {
     minHeight: TOQUE_MINIMO,
     justifyContent: "center",

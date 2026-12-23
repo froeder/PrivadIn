@@ -1,4 +1,20 @@
+import type { EditionRecord } from "../types";
+import { emLista, formatNumber } from "./format";
 import { toRoman, fromRoman } from "./roman";
+
+/** O apelido, ou o nome de quem não tem */
+export const chamar = ({ nickname, name }: { nickname?: string; name: string }) =>
+  nickname?.trim() || name;
+
+/** "Marina venceu com 26.000 pontos." */
+export function resultadoDe({ winners, winnerNames, maxPoints }: EditionRecord): string {
+  const nomes = winners?.length ? winners.map(chamar) : (winnerNames ?? []);
+  if (nomes.length === 0) return "Vitória de antes do placar por edição.";
+  const pontos = maxPoints > 0 ? ` com ${formatNumber(maxPoints)} pontos` : "";
+  return nomes.length === 1
+    ? `${nomes[0]} venceu${pontos}.`
+    : `${emLista(nomes)} venceram juntos${pontos}.`;
+}
 
 /**
  * Normaliza qualquer formato de entrada de edições ganhas para um array de números inteiros ordenados.

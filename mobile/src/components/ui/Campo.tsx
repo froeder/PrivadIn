@@ -1,10 +1,17 @@
 import React, { useState } from "react";
-import { StyleSheet, TextInput, View, type TextInputProps } from "react-native";
+import {
+  StyleSheet,
+  TextInput,
+  View,
+  type TextInputInstance,
+  type TextInputProps,
+} from "react-native";
 import { useTheme } from "../../hooks/useTheme";
 import { ESCALA_MAXIMA, ESPACO, RAIO, TIPOS } from "../../theme";
 import Texto from "./Texto";
 
-interface CampoProps extends Omit<TextInputProps, "style" | "onFocus" | "onBlur"> {
+export interface CampoProps extends Omit<TextInputProps, "style" | "onFocus" | "onBlur"> {
+  ref?: React.Ref<TextInputInstance>;
   rotulo: string;
   /** Esconde o rótulo da tela, mas não do leitor. Só para busca. */
   rotuloOculto?: boolean;
@@ -12,6 +19,8 @@ interface CampoProps extends Omit<TextInputProps, "style" | "onFocus" | "onBlur"
   /** Diz como corrigir. Substitui a ajuda. */
   erro?: string | null;
   contador?: boolean;
+  /** Unidade fixa antes do valor, como "R$" */
+  prefixo?: string;
   /** Ação dentro do campo, à direita */
   fim?: React.ReactNode;
 }
@@ -22,6 +31,7 @@ export default function Campo({
   ajuda,
   erro,
   contador,
+  prefixo,
   fim,
   multiline,
   ...entrada
@@ -46,6 +56,11 @@ export default function Campo({
           multiline && estilos.alta,
         ]}
       >
+        {prefixo ? (
+          <Texto forte cor={colors.tinta2} style={estilos.prefixo}>
+            {prefixo}
+          </Texto>
+        ) : null}
         <TextInput
           {...entrada}
           multiline={multiline}
@@ -96,6 +111,7 @@ const estilos = StyleSheet.create({
     borderRadius: RAIO.placa,
     paddingRight: ESPACO.p12,
   },
+  prefixo: { paddingLeft: ESPACO.p12 },
   alta: { alignItems: "flex-start" },
   entrada: {
     flex: 1,

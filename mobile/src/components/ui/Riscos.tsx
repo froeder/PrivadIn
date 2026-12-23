@@ -64,21 +64,26 @@ function desenhar(dias: number, alturaCheia: number): Desenho {
 interface RiscosProps {
   dias: number;
   altura?: number;
+  /** Amplia o desenho inteiro até encostar em um dos lados */
+  caber?: { largura: number; altura: number };
   /** O risco de hoje, em vermelho, traçado de 0 a 1 */
   tracarUltimo?: Animated.Value;
 }
 
 /** Um risco por dia seguido, em grupos de cinco, como em porta de banheiro. */
-export default function Riscos({ dias, altura = 40, tracarUltimo }: RiscosProps) {
+export default function Riscos({ dias, altura = 40, caber, tracarUltimo }: RiscosProps) {
   const { colors } = useTheme();
   const desenho = useMemo(() => desenhar(dias, altura), [dias, altura]);
   if (dias <= 0) return null;
 
   const ultimo = desenho.tracos.length - 1;
+  const fator = caber
+    ? Math.min(caber.largura / desenho.largura, caber.altura / desenho.altura)
+    : 1;
   return (
     <Svg
-      width={desenho.largura}
-      height={desenho.altura}
+      width={desenho.largura * fator}
+      height={desenho.altura * fator}
       viewBox={`0 0 ${desenho.largura} ${desenho.altura}`}
     >
       {desenho.tracos.map((d, i) => {

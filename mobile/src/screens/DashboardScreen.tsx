@@ -33,8 +33,9 @@ import {
   resolveWorkSchedule,
   ScheduleStatus,
 } from "../utils/workSchedule";
-import { shareWeeklyRankingImage } from "../utils/weeklyRankingShare";
-import RankingShareCard from "../components/RankingShareCard";
+import { compartilharRanking } from "../utils/compartilhar";
+import { montarPlacar } from "../utils/placar";
+import { alturaDoRanking, ForaDaTela, ImagemRanking } from "../components/imagens";
 import Recibo, { type DadosRecibo } from "../components/Recibo";
 import UserAvatar from "../components/UserAvatar";
 import UserProfileModal from "../components/UserProfileModal";
@@ -141,7 +142,9 @@ export default function DashboardScreen({
   const [loadingLeaders, setLoadingLeaders] = useState(true);
   const [selectedProfileUserId, setSelectedProfileUserId] = useState<string | null>(null);
   const [sharingRanking, setSharingRanking] = useState(false);
-  const shareCardRef = useRef<ViewInstance>(null);
+  const [falhaNoEnvio, setFalhaNoEnvio] = useState(false);
+  const imagem = useRef<ViewInstance>(null);
+  const { colocados } = montarPlacar(weeklyLeaders, "weekly");
 
   // Antifraud Cooldown State
   const [cooldownRemaining, setCooldownRemaining] = useState(0);
@@ -320,13 +323,18 @@ export default function DashboardScreen({
   const handleShareRanking = async () => {
     if (sharingRanking) return;
     setSharingRanking(true);
+    setFalhaNoEnvio(false);
     try {
-      await shareWeeklyRankingImage(shareCardRef, {
-        users: weeklyLeaders,
-        edition: edicao,
-        currentUserId: user.uid,
-        announcement: appSettings?.competitionAnnouncement,
+      await compartilharRanking(imagem, {
+        colocados,
+        modo: "weekly",
+        edicao,
+        uidAtual: user.uid,
+        comunicado: appSettings?.competitionAnnouncement,
       });
+    } catch (err) {
+      console.error("Erro ao compartilhar ranking:", err);
+      setFalhaNoEnvio(true);
     } finally {
       setSharingRanking(false);
     }
@@ -368,22 +376,16 @@ export default function DashboardScreen({
     ocupado: `Ocupado, ${faltam}`,
   }[estado];
 
-  // Quem está com zero não ocupa lugar no pódio
-  const lideres = weeklyLeaders
-    .filter((lider) => (lider.weeklyPoints || 0) > 0)
-    .slice(0, LIDERES_NO_TRONO);
+  const lideres = colocados.slice(0, LIDERES_NO_TRONO).map(({ pessoa }) => pessoa);
 
   return (
     <View
       style={[estilos.tela, { backgroundColor: colors.louca }]}
       onLayout={(e) => setAlturaTela(e.nativeEvent.layout.height)}
     >
-      <RankingShareCard
-        ref={shareCardRef}
-        users={weeklyLeaders}
-        edition={edicao}
-        currentUserId={user.uid}
-      />
+      <ForaDaTela ref={imagem} altura={alturaDoRanking(colocados.length)}>
+        <ImagemRanking colocados={colocados} modo="weekly" edicao={edicao} uidAtual={user.uid} />
+      </ForaDaTela>
       <ScrollView contentContainerStyle={estilos.rolagem}>
         <View style={{ backgroundColor: colors.verdeAgua }}>
           <Cabecalho titulo="PrivadIn" apoio={`Edição ${toRoman(edicao)}`} />
@@ -515,6 +517,9 @@ export default function DashboardScreen({
               </View>
             }
           >
+            {falhaNoEnvio ? (
+              <Aviso onAcao={handleShareRanking}>Não foi possível abrir o compartilhamento.</Aviso>
+            ) : null}
             {loadingLeaders ? (
               <Carregando />
             ) : lideres.length === 0 ? (

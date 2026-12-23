@@ -10,9 +10,12 @@ import {
 } from "firebase/firestore";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { AppUser, PoopLog, PoopcoinTransaction } from "../types";
+import { getUserProfile } from "../services/authService";
 import { logsRef } from "../services/poopService";
 import { poopcoinTransactionsRef } from "../services/poopcoinService";
 import { playNotificationSound } from "../services/soundService";
+import { descreverMovimentacao } from "../utils/movimentacao";
+import { nomeDe } from "../utils/placar";
 
 export interface PoopNotification {
   id: string;
@@ -30,6 +33,34 @@ export interface PoopNotification {
 
 const STORAGE_KEY = "@privadin:poop_notifications";
 const MAX_NOTIFICATIONS = 30;
+
+const tituloDoPonto = (nome?: string) => `${nome || "Alguém da firma"} pontuou`;
+
+/** O que versões anteriores guardaram no aparelho trazia emoji e uma frase pronta. */
+function atualizarGuardada(n: PoopNotification): PoopNotification {
+  if (n.type === "score") return { ...n, title: tituloDoPonto(n.userName), message: "" };
+  if (n.type === "poopcoin" && n.title.startsWith("Poopcoins Recebidos")) {
+    return { ...n, title: "Poopcoins recebidas", message: "" };
+  }
+  return n;
+}
+
+async function avisoDeEntrada(tx: PoopcoinTransaction, uid: string): Promise<PoopNotification> {
+  const remetente =
+    tx.type === "transfer" && tx.fromUserId ? await getUserProfile(tx.fromUserId) : null;
+  const { titulo, apoio, recado } = descreverMovimentacao(tx, uid, () =>
+    remetente ? nomeDe(remetente) : "alguém da firma"
+  );
+  return {
+    id: `notif_tx_${tx.id}_${Date.now()}`,
+    type: "poopcoin",
+    title: titulo,
+    message: recado ? `“${recado}”` : apoio,
+    amount: tx.amount || 0,
+    timestamp: Date.now(),
+    read: false,
+  };
+}
 
 export function usePoopNotifications(
   currentUser: AppUser | null,
@@ -56,7 +87,7 @@ export function usePoopNotifications(
         try {
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed)) {
-            setNotifications(parsed);
+            setNotifications(parsed.map(atualizarGuardada));
           }
         } catch {
           // ignora erro de parse
@@ -105,9 +136,11 @@ export function usePoopNotifications(
     void AsyncStorage.removeItem(STORAGE_KEY);
   }, []);
 
-  // Escuta novos registros de cagada de competidores
+  // Escuta novos registros de cagada de competidores.
+  // Só o UID importa: o perfil muda a cada ponto, e reinscrever perderia o que chega no meio.
+  const uid = currentUser?.uid;
   useEffect(() => {
-    if (!currentUser) return;
+    if (!uid) return;
 
     isInitialLogsRef.current = true;
     seenLogIdsRef.current.clear();
@@ -136,7 +169,7 @@ export function usePoopNotifications(
           const data = change.doc.data() as PoopLog;
 
           // Não notifica sobre as próprias cagadas
-          if (data.userId === currentUser.uid) return;
+          if (data.userId === uid) return;
 
           const nowMs = Date.now();
           const logTimeMs =
@@ -146,14 +179,14 @@ export function usePoopNotifications(
           // Apenas eventos recentes (últimos 5 minutos)
           if (nowMs - logTimeMs > 5 * 60 * 1000) return;
 
-          const userName = data.userName?.trim() || "Um competidor";
+          const userName = data.userName?.trim() || "";
           const points = typeof data.points === "number" ? data.points : 2000;
 
           const item: PoopNotification = {
             id: `notif_log_${docId}_${Date.now()}`,
             type: "score",
-            title: "Ponto no Trono! 🚽",
-            message: `${userName} acabou de pontuar! (+${points} pts na tabela)`,
+            title: tituloDoPonto(userName),
+            message: "",
             logId: docId,
             userId: data.userId,
             userName,
@@ -179,8 +212,8 @@ export function usePoopNotifications(
             (window as any).Notification.permission === "granted"
           ) {
             try {
-              new (window as any).Notification("🚽 PrivadIn - Ponto no Trono!", {
-                body: `${userName} acabou de pontuar (+${points} pts)!`,
+              new (window as any).Notification("PrivadIn", {
+                body: `${tituloDoPonto(userName)}: +${points.toLocaleString("pt-BR")} pts`,
               });
             } catch {
               // ignora erro se permissão expirou
@@ -203,7 +236,7 @@ export function usePoopNotifications(
 
     const qTx = query(
       poopcoinTransactionsRef,
-      where("toUserId", "==", currentUser.uid),
+      where("toUserId", "==", uid),
       orderBy("sequence", "desc"),
       limit(10)
     );
@@ -217,7 +250,7 @@ export function usePoopNotifications(
           return;
         }
 
-        const newTxItems: PoopNotification[] = [];
+        const recebidas: PoopcoinTransaction[] = [];
 
         snapshot.docChanges().forEach((change) => {
           if (change.type !== "added") return;
@@ -225,25 +258,14 @@ export function usePoopNotifications(
           if (seenTxIdsRef.current.has(docId)) return;
           seenTxIdsRef.current.add(docId);
 
-          const tx = change.doc.data() as PoopcoinTransaction;
-          const amount = tx.amount || 0;
-
-          const item: PoopNotification = {
-            id: `notif_tx_${docId}_${Date.now()}`,
-            type: "poopcoin",
-            title: "Poopcoins Recebidos! 🪙",
-            message: `Você recebeu +${amount} Poopcoin(s)!`,
-            amount,
-            timestamp: Date.now(),
-            read: false,
-          };
-
-          newTxItems.push(item);
+          recebidas.push({ ...(change.doc.data() as PoopcoinTransaction), id: docId });
           void playNotificationSound();
         });
 
-        if (newTxItems.length > 0) {
-          setNotifications((prev) => [...newTxItems, ...prev].slice(0, MAX_NOTIFICATIONS));
+        if (recebidas.length > 0) {
+          void Promise.all(recebidas.map((tx) => avisoDeEntrada(tx, uid))).then((novos) =>
+            setNotifications((prev) => [...novos, ...prev].slice(0, MAX_NOTIFICATIONS))
+          );
         }
       },
       (err) => {
@@ -255,7 +277,7 @@ export function usePoopNotifications(
       unsubscribeLogs();
       unsubscribeTx();
     };
-  }, [currentUser, onNewScoreSound]);
+  }, [uid, onNewScoreSound]);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 

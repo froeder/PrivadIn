@@ -48,6 +48,8 @@ interface TrincoProps {
   restante?: number;
   onPress?: () => void;
   rotulo?: string;
+  /** Palavra da janela em outro idioma */
+  palavra?: string;
 }
 
 export default function Trinco({
@@ -56,6 +58,7 @@ export default function Trinco({
   restante = 1,
   onPress,
   rotulo,
+  palavra = PALAVRA_TRINCO[estado],
 }: TrincoProps) {
   const { colors, resolvedTheme } = useTheme();
   const reduzir = useReduzirMovimento();
@@ -104,7 +107,7 @@ export default function Trinco({
             textAnchor="middle"
           >
             <TextPath href="#arcoTrinco" startOffset="50%">
-              {PALAVRA_TRINCO[estado]}
+              {palavra}
             </TextPath>
           </SvgText>
         </Svg>

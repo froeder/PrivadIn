@@ -11,10 +11,11 @@
 import { doc, getDoc, increment, runTransaction, serverTimestamp, setDoc, Timestamp } from "firebase/firestore";
 import { sendEmailVerification } from "firebase/auth";
 import { auth, db } from "./firebase";
+import { mensagemDe } from "../utils/erros";
 import { canonicalJson, randomNonce, sha256Hex } from "./cryptoUtils";
 import { GENESIS_HASH, poopcoinChainHeadRef, POOPCOIN_TOTAL_SUPPLY } from "./poopcoinService";
 
-const BONUS = 100;
+export const BONUS = 100;
 const MAX_INVITES = 10;
 const CLAIM_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -226,11 +227,11 @@ export async function redeemInviteOnSignup(code: string): Promise<string> {
   try {
     const status = await syncReferral(code);
     if (status.invitedStatus === "completed") {
-      return `Você ganhou ${status.bonus} PoopCoins de boas-vindas! 🎉`;
+      return `Você ganhou ${status.bonus} poopcoins de boas-vindas.`;
     }
     await sendInviteVerificationEmail();
-    return `Enviamos um e-mail de confirmação. Confirme e abra o app de novo para ganhar ${status.bonus} PoopCoins.`;
+    return `Enviamos um e-mail de confirmação. Confirme e abra o app de novo para ganhar ${status.bonus} poopcoins.`;
   } catch (error: any) {
-    return `Sua conta foi criada, mas houve um problema com o convite: ${error?.message || "tente novamente"}. Confira em Perfil > Convide amigos.`;
+    return `Sua conta foi criada, mas o convite não valeu. ${mensagemDe(error, "Confira a conexão.")} Tente de novo em Perfil, Convidar colegas.`;
   }
 }

@@ -1,6 +1,7 @@
 import React, {
   createContext,
   useCallback,
+  useContext,
   useEffect,
   useMemo,
   useState,
@@ -21,6 +22,19 @@ export interface ThemeContextValue {
 }
 
 export const ThemeContext = createContext<ThemeContextValue | null>(null);
+
+/**
+ * O que sai do app em imagem é sempre igual, com a luz acesa: quem recebe não
+ * escolheu o tema de quem enviou.
+ */
+export function ComLuzAcesa({ children }: { children: React.ReactNode }) {
+  const tema = useContext(ThemeContext);
+  const aceso = useMemo<ThemeContextValue | null>(
+    () => tema && { ...tema, resolvedTheme: "light", colors: LUZ_ACESA },
+    [tema]
+  );
+  return <ThemeContext.Provider value={aceso}>{children}</ThemeContext.Provider>;
+}
 
 function normalizeTheme(val?: string | null): AppTheme {
   if (val === "light" || val === "dark" || val === "system") return val;

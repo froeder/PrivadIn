@@ -127,7 +127,8 @@ export async function fetchPoopcoinSupplySummary(): Promise<PoopcoinSupplySummar
 }
 
 export function listenPoopcoinChainHead(
-  callback: (summary: PoopcoinSupplySummary) => void
+  callback: (summary: PoopcoinSupplySummary) => void,
+  onErro?: () => void
 ): Unsubscribe {
   return onSnapshot(
     poopcoinChainHeadRef,
@@ -147,6 +148,7 @@ export function listenPoopcoinChainHead(
     },
     (err) => {
       console.error("Error listening to chain head:", err);
+      onErro?.();
     }
   );
 }
@@ -172,7 +174,8 @@ export async function fetchPoopcoinSettings(): Promise<{
 
 export function listenPoopcoinTransactions(
   callback: (transactions: PoopcoinTransaction[]) => void,
-  maxCount = 50
+  maxCount = 50,
+  onErro?: () => void
 ): Unsubscribe {
   const q = query(poopcoinTransactionsRef, orderBy("sequence", "desc"), limit(maxCount));
   return onSnapshot(
@@ -186,6 +189,7 @@ export function listenPoopcoinTransactions(
     },
     (err) => {
       console.error("Error listening to poopcoin transactions:", err);
+      onErro?.();
     }
   );
 }
@@ -193,7 +197,8 @@ export function listenPoopcoinTransactions(
 export function listenUserPoopcoinTransactions(
   userId: string,
   callback: (transactions: PoopcoinTransaction[]) => void,
-  maxCount = 50
+  maxCount = 50,
+  onErro?: () => void
 ): Unsubscribe {
   const q = query(
     poopcoinTransactionsRef,
@@ -212,6 +217,7 @@ export function listenUserPoopcoinTransactions(
     },
     (err) => {
       console.error("Error listening to user poopcoin transactions:", err);
+      onErro?.();
     }
   );
 }
@@ -240,10 +246,10 @@ export async function transferPoopcoins(
   const reason = reasonValue ? normalizePoopcoinReason(reasonValue) : null;
 
   if (amount <= 0) {
-    throw new Error("Informe uma quantidade inteira positiva de Poopcoins.");
+    throw new Error("Informe uma quantidade inteira maior que zero.");
   }
   if (!targetUid) {
-    throw new Error("Informe o ID do destinatário.");
+    throw new Error("Informe o ID de quem vai receber.");
   }
   if (targetUid === sender.uid) {
     throw new Error("Você não pode transferir Poopcoins para si mesmo.");
@@ -269,7 +275,7 @@ export async function transferPoopcoins(
     }
 
     if (!recipientData || recipientData.isActive === false) {
-      throw new Error("Destinatário não encontrado ou inativo no sistema.");
+      throw new Error("Esse ID não é de nenhuma conta ativa.");
     }
 
     const currentBalance = Number(senderData.poopcoinBalance ?? 0);
@@ -663,14 +669,25 @@ export const SHOP_CATALOG: ShopItem[] = [
 /**
  * Escuta os itens da loja em tempo real no Firestore.
  * Se a coleção estiver vazia, popula automaticamente com o catálogo padrão.
+ * Sem `onErro`, uma falha mostra o catálogo padrão, que não pode ser editado.
  */
-export function listenShopItems(callback: (items: ShopItem[]) => void): () => void {
+export function listenShopItems(
+  callback: (items: ShopItem[]) => void,
+  onErro?: () => void
+): () => void {
   const q = query(shopItemsRef);
   return onSnapshot(
     q,
     async (snapshot) => {
+      // Sem conexão, a lista também chega vazia, e popular apagaria estoques e preços
+      const semConexao = Boolean(snapshot.metadata?.fromCache);
+      if (snapshot.empty && semConexao && onErro) {
+        onErro();
+        return;
+      }
       if (snapshot.empty) {
         try {
+          if (semConexao) throw new Error("Sem conexão com o servidor.");
           const batch = writeBatch(db);
           SHOP_CATALOG.forEach((it) => {
             const ref = doc(db, "shop_items", it.id);
@@ -726,6 +743,10 @@ export function listenShopItems(callback: (items: ShopItem[]) => void): () => vo
     },
     (err) => {
       console.warn("Erro ao escutar shop_items:", err);
+      if (onErro) {
+        onErro();
+        return;
+      }
       callback(
         SHOP_CATALOG.map((it) => ({
           ...it,
@@ -856,7 +877,7 @@ export async function buyShopItem(
       }
       const availableStock = itemData.currentStock ?? itemData.initialStock ?? 10;
       if (availableStock <= 0) {
-        throw new Error("Este item está ESGOTADO!");
+        throw new Error("Este item esgotou.");
       }
       effectiveItem = {
         ...itemData,
@@ -864,7 +885,7 @@ export async function buyShopItem(
       };
     } else {
       if ((effectiveItem.currentStock ?? 10) <= 0) {
-        throw new Error("Este item está ESGOTADO!");
+        throw new Error("Este item esgotou.");
       }
     }
 
@@ -888,7 +909,7 @@ export async function buyShopItem(
       (effectiveItem.category === "badge" && (userData.equippedBadge === effectiveItem.icon || userData.equippedBadge === item.icon))
     );
     if (alreadyOwned) {
-      throw new Error("Você já possui este item em seu inventário! O limite da loja é de apenas 1 unidade de cada item por usuário.");
+      throw new Error("Esse item já é seu. A Loja vende um de cada por pessoa.");
     }
 
     const previousHash = String(headSnap.data()?.lastHash ?? GENESIS_HASH);
@@ -1171,7 +1192,7 @@ function resolveSupplyHeadUpdate(
   const hasMigratedSupply = Boolean(headData?.supplyMigratedAt);
   if (!hasMigratedSupply) {
     if (effect.requireMigratedSupply) {
-      throw new Error("Recalcule o suprimento de PoopCoins antes de emitir novas moedas.");
+      throw new Error("Recalcule a emissão em Poopcoins antes de dar moedas novas.");
     }
     return {};
   }
@@ -1187,7 +1208,7 @@ function resolveSupplyHeadUpdate(
     burnedSupply < 0 ||
     circulatingSupply < 0
   ) {
-    throw new Error("Suprimento de PoopCoins insuficiente para esta operação.");
+    throw new Error("A emissão de poopcoins não permite esta operação.");
   }
 
   return {
@@ -1344,7 +1365,7 @@ export async function adjustPoopcoins(
   }
 
   if (Math.abs(amount) > MAX_TRANSFER_AMOUNT) {
-    throw new Error(`Informe um ajuste de até ${formatPoopcoins(MAX_TRANSFER_AMOUNT)} PoopCoins.`);
+    throw new Error(`Informe um ajuste de até ${formatPoopcoins(MAX_TRANSFER_AMOUNT)} poopcoins.`);
   }
 
   if (!reason) {
@@ -1356,7 +1377,7 @@ export async function adjustPoopcoins(
     const targetSnapshot = await transaction.get(targetRef);
 
     if (!targetSnapshot.exists()) {
-      throw new Error("Usuário alvo não encontrado.");
+      throw new Error("Esta conta não existe mais.");
     }
 
     const { hash } = await appendPoopcoinTransaction(transaction, {
@@ -1412,7 +1433,7 @@ export async function reversePoopcoinTransaction(
   }
 
   if (!reason) {
-    throw new Error("Informe o motivo da reversão.");
+    throw new Error("Informe o motivo do estorno.");
   }
 
   await runTransaction(db, async (transaction) => {
@@ -1421,15 +1442,15 @@ export async function reversePoopcoinTransaction(
     const original = originalSnapshot.data() as PoopcoinTransaction | undefined;
 
     if (!original) {
-      throw new Error("Transação não encontrada no Ledger.");
+      throw new Error("Nenhuma movimentação tem este hash.");
     }
 
     if (original.status === "reversed" || original.reversedByTransactionHash) {
-      throw new Error("Esta transação já foi revertida anteriormente.");
+      throw new Error("Esta movimentação já foi estornada.");
     }
 
     if (original.type === "reversal") {
-      throw new Error("Transações de reversão não podem ser revertidas.");
+      throw new Error("Um estorno não pode ser estornado.");
     }
 
     const inverseEntries = original.entries.map((entry) => ({

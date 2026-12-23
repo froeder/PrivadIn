@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  type ChaveTexto,
   SupportedLanguage,
   getPersistedLanguage,
   persistLanguage,
@@ -68,10 +69,7 @@ export function useAppLanguage() {
   }, []);
 
   const t = useCallback(
-    (key: keyof typeof translations["pt-BR"]): string => {
-      const dict = translations[language] || translations["pt-BR"];
-      return (dict as Record<string, string>)[key] ?? (translations["pt-BR"] as Record<string, string>)[key] ?? String(key);
-    },
+    (key: ChaveTexto): string => translations[language][key],
     [language]
   );
 

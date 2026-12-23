@@ -17,6 +17,7 @@ import { fetchAppSettings } from "../services/authService";
 import { useRecado } from "../hooks/useRecado";
 import { useTheme } from "../hooks/useTheme";
 import { ESPACO } from "../theme";
+import { mensagemDe } from "../utils/erros";
 import { nomeDe, ordenar, type ModoRanking } from "../utils/placar";
 import {
   CodigoLiga,
@@ -44,11 +45,6 @@ type Painel =
   | { tipo: "remover"; pessoa: AppUser }
   | { tipo: "excluir" }
   | { tipo: "sair" };
-
-/** Os serviços lançam mensagens prontas em português; as do Firebase têm `code`. */
-function mensagemDe(err: any, reserva: string): string {
-  return err?.message && !err.code ? err.message : reserva;
-}
 
 export default function GroupsScreen({ user, onRefreshUser }: GroupsScreenProps) {
   const { colors } = useTheme();

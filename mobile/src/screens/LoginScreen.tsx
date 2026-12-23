@@ -1,828 +1,446 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
-  StyleSheet,
-  Text,
-  View,
-  TextInput,
-  TouchableOpacity,
-  ActivityIndicator,
-  Alert,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  StyleSheet,
+  type TextInputInstance,
+  useWindowDimensions,
+  View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SenhaPerdida, Termos, textoDaFalha } from "../components/entrada";
 import {
-  Mail,
-  Lock,
-  Users,
-  Eye,
-  EyeOff,
-  Sparkles,
-  Zap,
-  Trophy,
-  ShieldCheck,
-  KeyRound,
-  AlertCircle,
-  Globe,
-} from "lucide-react-native";
-import {
-  loginWithEmail,
-  registerWithEmail,
-  fetchAppSettings,
-  acceptTerms,
-  signOutUser,
-} from "../services/authService";
+  alturaTrinco,
+  Aviso,
+  Botao,
+  Caixinha,
+  Campo,
+  CampoSenha,
+  MensagemErro,
+  Seletor,
+  Texto,
+  Trinco,
+} from "../components/ui";
+import { useAppLanguage } from "../hooks/useAppLanguage";
+import { useTheme } from "../hooks/useTheme";
+import { fetchAppSettings, loginWithEmail, registerWithEmail } from "../services/authService";
 import { redeemInviteOnSignup } from "../services/referralService";
-import { AppSettings, AppUser } from "../types";
-import LoginPasswordModal from "../components/LoginPasswordModal";
-import TermsModal from "../components/TermsModal";
+import { getCurrentAppVersion } from "../services/updateService";
+import { ESPACO, LARGURA_MAXIMA_FOLHA } from "../theme";
+import type { AppSettings } from "../types";
 import {
-  translations,
-  SupportedLanguage,
-  getPersistedLanguage,
-  persistLanguage,
-} from "../utils/i18n";
+  APELIDO_MAXIMO,
+  APELIDO_MINIMO,
+  emailValido,
+  SENHA_MINIMA,
+} from "../utils/entrada";
+import type { ChaveTexto } from "../utils/i18n";
 
-const APP_VERSION = "v1.0.53";
+type Modo = "entrar" | "criar";
+type CampoDaTela = "apelido" | "email" | "senha" | "termos";
+
+/** O formulário de entrar inteiro, para o botão ficar na primeira dobra */
+const ALTURA_FORMULARIO = 420;
+const TRINCO_MAXIMO = 280;
+const TRINCO_MINIMO = 132;
+/** Quanto do trinco a borda da tela esconde */
+const CORTE_TRINCO = 0.25;
+/** Do começo da tela ao fim do nome do app */
+const LARGURA_LETREIRO = 184;
+
+/** Falhas que se resolvem em um campo aparecem nele */
+const CAMPO_DA_FALHA: Record<string, CampoDaTela> = {
+  "apelido-em-uso": "apelido",
+  "auth/invalid-email": "email",
+  "auth/weak-password": "senha",
+};
 
 interface LoginScreenProps {
-  onSuccess?: () => void;
+  /** Resultado que só chega depois que o app já abriu */
+  onRecado: (titulo: string, texto: string) => void;
 }
 
-export default function LoginScreen({ onSuccess }: LoginScreenProps) {
-  const [isRegister, setIsRegister] = useState(false);
-  const [name, setName] = useState("");
+export default function LoginScreen({ onRecado }: LoginScreenProps) {
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const janela = useWindowDimensions();
+  const { language, changeLanguage, t } = useAppLanguage();
+
+  const [modo, setModo] = useState<Modo>("entrar");
+  const [apelido, setApelido] = useState("");
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [groupCode, setGroupCode] = useState("");
-  const [termsAccepted, setTermsAccepted] = useState(false);
-  const [inviteCode, setInviteCode] = useState("");
+  const [senha, setSenha] = useState("");
+  const [liga, setLiga] = useState("");
+  const [convite, setConvite] = useState("");
+  const [aceitos, setAceitos] = useState(false);
+  const [comCodigos, setComCodigos] = useState(false);
 
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [falta, setFalta] = useState<{ campo: CampoDaTela; chave: ChaveTexto } | null>(null);
+  const [falha, setFalha] = useState<any>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [painel, setPainel] = useState<"senha" | "termos" | null>(null);
+  const [senhaTrocada, setSenhaTrocada] = useState(false);
+  const [ajustes, setAjustes] = useState<AppSettings | null>(null);
 
-  // Settings & Terms
-  const [appSettings, setAppSettings] = useState<AppSettings | null>(null);
-  const [pendingTermsUser, setPendingTermsUser] = useState<AppUser | null>(null);
-  const [isAcceptingTerms, setIsAcceptingTerms] = useState(false);
-  const [showTermsReadModal, setShowTermsReadModal] = useState(false);
+  const refApelido = useRef<TextInputInstance>(null);
+  const refEmail = useRef<TextInputInstance>(null);
+  const refSenha = useRef<TextInputInstance>(null);
 
-  // Language state
-  const [language, setLanguage] = useState<SupportedLanguage>("pt-BR");
-  const t = translations[language];
-
-  // Password recovery / change modal
-  const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const criando = modo === "criar";
+  const versaoDosTermos = ajustes?.termsOfUseVersion ?? 1;
 
   useEffect(() => {
-    getPersistedLanguage().then(setLanguage);
-    fetchAppSettings().then((settings) => {
-      setAppSettings(settings);
-    });
+    fetchAppSettings().then(setAjustes);
   }, []);
 
-  const toggleLanguage = () => {
-    const next: SupportedLanguage = language === "pt-BR" ? "en-US" : "pt-BR";
-    setLanguage(next);
-    persistLanguage(next);
+  const trocarModo = (novo: Modo) => {
+    if (ocupado) return;
+    setModo(novo);
+    setFalta(null);
+    setFalha(null);
+    setSenhaTrocada(false);
   };
 
-  const handleSubmit = async () => {
-    const trimmedEmail = email.trim().toLowerCase();
-    const trimmedPassword = password;
-    const trimmedGroupCode = groupCode.trim().toUpperCase();
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  /** Escrever em um campo apaga a reclamação dele */
+  const aoEscrever = (campo: CampoDaTela, guardar: (texto: string) => void) => (texto: string) => {
+    guardar(texto);
+    if (falta?.campo === campo) setFalta(null);
+    if (falha) setFalha(null);
+  };
 
-    if (!trimmedEmail || !trimmedPassword) {
-      setError(t.errFillFields);
+  const conferir = (): typeof falta => {
+    if (criando) {
+      if (!apelido.trim()) return { campo: "apelido", chave: "errNameRequired" };
+      if (apelido.trim().length < APELIDO_MINIMO) return { campo: "apelido", chave: "errNameMin" };
+    }
+    if (!email.trim()) return { campo: "email", chave: "errEmailRequired" };
+    if (!emailValido(email.trim())) return { campo: "email", chave: "errEmailInvalid" };
+    if (!senha) return { campo: "senha", chave: "errPasswordRequired" };
+    if (senha.length < SENHA_MINIMA) return { campo: "senha", chave: "errPasswordMin" };
+    if (criando && !aceitos) return { campo: "termos", chave: "errMustAcceptTerms" };
+    return null;
+  };
+
+  const irParaCampo = (campo?: CampoDaTela) => {
+    if (campo === "apelido") refApelido.current?.focus();
+    if (campo === "email") refEmail.current?.focus();
+    if (campo === "senha") refSenha.current?.focus();
+  };
+
+  const enviar = async () => {
+    if (ocupado) return;
+    const problema = conferir();
+    setFalta(problema);
+    setFalha(null);
+    setSenhaTrocada(false);
+    if (problema) {
+      irParaCampo(problema.campo);
       return;
     }
 
-    if (!emailRegex.test(trimmedEmail)) {
-      setError(t.errEmailInvalid);
-      return;
-    }
-
-    if (isRegister) {
-      if (!name.trim()) {
-        setError(t.errNameRequired);
-        return;
-      }
-
-      if (name.trim().length < 3) {
-        setError(t.errNameMin);
-        return;
-      }
-
-      if (name.trim().length > 30) {
-        setError(t.errNameMax);
-        return;
-      }
-
-      if (!termsAccepted) {
-        setError(t.errMustAcceptTerms);
-        return;
-      }
-    }
-
-    if (trimmedPassword.length < 6) {
-      setError(t.errPasswordMin);
-      return;
-    }
-
-    setLoading(true);
-    setError(null);
-
+    Keyboard.dismiss();
+    setOcupado(true);
     try {
-      let resultUser: AppUser;
-      if (isRegister) {
-        const { profile } = await registerWithEmail(
-          trimmedEmail,
-          trimmedPassword,
-          name.trim(),
-          trimmedGroupCode || undefined,
-          appSettings?.termsOfUseVersion ?? 1
-        );
-        resultUser = profile;
-        // Sem await: a tela de login desmonta assim que a conta é criada
-        if (inviteCode) {
-          redeemInviteOnSignup(inviteCode).then((message) => Alert.alert("Convite", message));
-        }
-      } else {
-        const { profile } = await loginWithEmail(
-          trimmedEmail,
-          trimmedPassword,
-          trimmedGroupCode || undefined
-        );
-        resultUser = profile;
+      const { falhaLiga } = criando
+        ? await registerWithEmail(email, senha, apelido, liga || undefined, versaoDosTermos)
+        : await loginWithEmail(email, senha, liga || undefined);
+      // Daqui em diante quem troca de tela é o App, então o trinco continua ocupado
+      if (falhaLiga) {
+        onRecado("Código da liga", `${falhaLiga} Tente de novo em Ranking, Minhas ligas.`);
       }
-
-      // Check terms of use acceptance
-      const requiredVersion = appSettings?.termsOfUseVersion ?? 1;
-      const userVersion = resultUser.acceptedTermsVersion ?? 0;
-      if (resultUser.termsAccepted !== true || userVersion < requiredVersion) {
-        setPendingTermsUser(resultUser);
-      } else {
-        onSuccess?.();
+      if (criando && convite) {
+        redeemInviteOnSignup(convite).then((texto) => onRecado("Convite", texto));
       }
     } catch (err: any) {
-      console.error("Auth error:", err);
-      if (
-        err.code === "auth/invalid-credential" ||
-        err.code === "auth/wrong-password"
-      ) {
-        setError(t.errWrongCredentials);
-      } else if (err.code === "auth/user-not-found") {
-        setError(t.errUserNotFound);
-      } else if (err.code === "auth/email-already-in-use") {
-        setError(t.errEmailInUse);
-      } else if (err.code === "auth/invalid-email") {
-        setError(t.errEmailInvalid);
-      } else if (err.code === "auth/weak-password") {
-        setError(t.errWeakPassword);
-      } else if (err.code === "auth/too-many-requests") {
-        setError(t.errTooManyRequests);
-      } else {
-        setError(err.message || "Erro ao autenticar. Tente novamente.");
-      }
-    } finally {
-      setLoading(false);
+      console.warn("Entrada:", err?.codigo || err?.message);
+      setFalha(err);
+      setOcupado(false);
     }
   };
 
-  const handleAcceptTerms = async () => {
-    if (!pendingTermsUser) return;
-    setIsAcceptingTerms(true);
-    try {
-      const version = appSettings?.termsOfUseVersion ?? 1;
-      await acceptTerms(pendingTermsUser.uid, version);
-      setPendingTermsUser(null);
-      onSuccess?.();
-    } catch (err: any) {
-      console.error(err);
-      throw err;
-    } finally {
-      setIsAcceptingTerms(false);
-    }
-  };
+  const textoFalha = falha ? textoDaFalha(falha, t, criando ? "errRegister" : "errSignIn") : null;
+  const campoDaFalha = CAMPO_DA_FALHA[falha?.codigo];
+  const erroDe = (campo: CampoDaTela) =>
+    falta?.campo === campo ? t(falta.chave) : campoDaFalha === campo ? textoFalha : null;
 
-  const handleDeclineTerms = async () => {
-    setPendingTermsUser(null);
-    await signOutUser();
-  };
-
-  const cooldown = appSettings?.cooldownMinutes ?? 15;
+  // O trinco cede altura para o botão caber na primeira dobra, e largura para o nome do app
+  const tamanhoTrinco = Math.round(
+    Math.min(
+      TRINCO_MAXIMO,
+      (janela.width - LARGURA_LETREIRO) / (1 - CORTE_TRINCO),
+      Math.max(
+        TRINCO_MINIMO,
+        (janela.height - insets.top - insets.bottom - ALTURA_FORMULARIO - ESPACO.p20) /
+          alturaTrinco(1)
+      )
+    )
+  );
 
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === "ios" ? "padding" : "height"}
-      style={styles.container}
+      style={[estilos.tela, { backgroundColor: colors.louca }]}
     >
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        // Ao puxar, aparece a porta e não um vão branco
+        style={{ backgroundColor: colors.verdeAgua }}
+        contentContainerStyle={estilos.conteudo}
         keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
       >
-        {/* Top Feature Badge & Language Switcher */}
-        <View style={styles.topBarRow}>
-          <View style={styles.badge}>
-            <Sparkles size={14} color="#eab308" style={{ marginRight: 6 }} />
-            <Text style={styles.badgeText}>{t.badge}</Text>
+        <View
+          style={[
+            estilos.porta,
+            {
+              height: insets.top + ESPACO.p8 + alturaTrinco(tamanhoTrinco) + ESPACO.p12,
+              paddingTop: insets.top,
+            },
+          ]}
+        >
+          <View style={[estilos.trinco, { top: insets.top + ESPACO.p8, right: -tamanhoTrinco * CORTE_TRINCO }]}>
+            <Trinco
+              estado={ocupado ? "ocupado" : "livre"}
+              palavra={ocupado ? t("latchBusy") : t("latchFree")}
+              tamanho={tamanhoTrinco}
+            />
           </View>
-
-          {/* Language Switcher */}
-          <TouchableOpacity
-            style={styles.langSwitchBtn}
-            onPress={toggleLanguage}
-            activeOpacity={0.7}
-          >
-            <Globe size={13} color="#eab308" style={{ marginRight: 4 }} />
-            <Text style={styles.langSwitchText}>
-              {language === "pt-BR" ? "🇧🇷 PT" : "🇺🇸 EN"}
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Header Branding */}
-        <View style={styles.header}>
-          <View style={styles.logoCircle}>
-            <Text style={styles.logoIcon}>🚽</Text>
-          </View>
-          <Text style={styles.title}>{t.title}</Text>
-          <Text style={styles.subtitle}>{t.subtitle}</Text>
-        </View>
-
-        {/* Feature Highlights Cards */}
-        <View style={styles.featuresRow}>
-          <View style={styles.featureCard}>
-            <Zap size={16} color="#eab308" style={{ marginBottom: 4 }} />
-            <Text style={styles.featureTitle}>{t.featureRealtime}</Text>
-            <Text style={styles.featureSub}>{t.featureRealtimeSub}</Text>
-          </View>
-
-          <View style={styles.featureCard}>
-            <Trophy size={16} color="#eab308" style={{ marginBottom: 4 }} />
-            <Text style={styles.featureTitle}>{t.featureRanking}</Text>
-            <Text style={styles.featureSub}>{t.featureRankingSub}</Text>
-          </View>
-
-          <View style={styles.featureCard}>
-            <ShieldCheck size={16} color="#eab308" style={{ marginBottom: 4 }} />
-            <Text style={styles.featureTitle}>{t.featureAntifraud}</Text>
-            <Text style={styles.featureSub}>
-              {cooldown} min {t.featureAntifraudSub}
-            </Text>
+          <View style={[estilos.coluna, estilos.letreiro]}>
+            <Texto estilo="numero" accessibilityRole="header">
+              PrivadIn
+            </Texto>
+            <Texto estilo="nome" style={estilos.frase}>
+              {t("subtitle")}
+            </Texto>
           </View>
         </View>
 
-        {/* Main Card */}
-        <View style={styles.card}>
-          {/* Tab Switcher */}
-          <View style={styles.tabSwitch}>
-            <TouchableOpacity
-              style={[styles.tabButton, !isRegister && styles.tabButtonActive]}
-              onPress={() => {
-                setIsRegister(false);
-                setError(null);
-              }}
-            >
-              <Text style={[styles.tabText, !isRegister && styles.tabTextActive]}>
-                {t.tabSignIn}
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.tabButton, isRegister && styles.tabButtonActive]}
-              onPress={() => {
-                setIsRegister(true);
-                setError(null);
-              }}
-            >
-              <Text style={[styles.tabText, isRegister && styles.tabTextActive]}>
-                {t.tabRegister}
-              </Text>
-            </TouchableOpacity>
-          </View>
+        <View style={[estilos.folha, { backgroundColor: colors.louca }]}>
+          <View style={[estilos.coluna, estilos.formulario]}>
+            <Seletor
+              opcoes={[
+                { valor: "entrar", nome: t("tabSignIn") },
+                { valor: "criar", nome: t("tabRegister") },
+              ]}
+              atual={modo}
+              onTrocar={trocarModo}
+            />
 
-          {/* Error box */}
-          {error && (
-            <View style={styles.errorBox}>
-              <AlertCircle size={16} color="#fca5a5" style={{ marginRight: 6 }} />
-              <Text style={styles.errorText}>{error}</Text>
-            </View>
-          )}
-
-          {/* Registration Name Field */}
-          {isRegister && (
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>{t.labelName}</Text>
-              <View style={styles.inputContainer}>
-                <TextInput
-                  style={styles.input}
-                  placeholder={t.placeholderName}
-                  placeholderTextColor="#64748b"
-                  value={name}
-                  onChangeText={setName}
-                  autoCapitalize="words"
-                />
+            {senhaTrocada ? (
+              <View style={estilos.recado}>
+                <Aviso tipo="feito">{t("changeDone")}</Aviso>
               </View>
-            </View>
-          )}
+            ) : null}
 
-          {/* Email Field */}
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>{t.labelEmail}</Text>
-            <View style={styles.inputContainer}>
-              <Mail size={18} color="#eab308" style={styles.inputIcon} />
-              <TextInput
-                style={styles.input}
-                placeholder={t.placeholderEmail}
-                placeholderTextColor="#64748b"
-                value={email}
-                onChangeText={setEmail}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
+            {criando ? (
+              <Campo
+                ref={refApelido}
+                rotulo={t("labelName")}
+                value={apelido}
+                onChangeText={aoEscrever("apelido", setApelido)}
+                maxLength={APELIDO_MAXIMO}
+                autoCapitalize="words"
+                autoComplete="nickname"
+                textContentType="nickname"
+                returnKeyType="next"
+                submitBehavior="submit"
+                onSubmitEditing={() => refEmail.current?.focus()}
+                editable={!ocupado}
+                ajuda={t("hintName")}
+                erro={erroDe("apelido")}
               />
-            </View>
-          </View>
+            ) : null}
+            <Campo
+              ref={refEmail}
+              rotulo={t("labelEmail")}
+              value={email}
+              onChangeText={aoEscrever("email", setEmail)}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="email"
+              textContentType="username"
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => refSenha.current?.focus()}
+              editable={!ocupado}
+              erro={erroDe("email")}
+            />
+            <CampoSenha
+              // Guardar e criar senha pedem sugestões diferentes ao celular
+              key={modo}
+              ref={refSenha}
+              rotulo={t("labelPassword")}
+              nova={criando}
+              olho={{ mostrar: t("showPassword"), esconder: t("hidePassword") }}
+              value={senha}
+              onChangeText={aoEscrever("senha", setSenha)}
+              returnKeyType={criando ? "done" : "go"}
+              onSubmitEditing={criando ? undefined : enviar}
+              editable={!ocupado}
+              ajuda={criando ? t("hintPassword") : undefined}
+              erro={erroDe("senha")}
+            />
 
-          {/* Password Field */}
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>{t.labelPassword}</Text>
-            <View style={styles.inputContainer}>
-              <Lock size={18} color="#eab308" style={styles.inputIcon} />
-              <TextInput
-                style={styles.input}
-                placeholder={t.placeholderPassword}
-                placeholderTextColor="#64748b"
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry={!showPassword}
-              />
-              <TouchableOpacity
-                onPress={() => setShowPassword(!showPassword)}
-                style={styles.eyeButton}
-              >
-                {showPassword ? (
-                  <EyeOff size={18} color="#94a3b8" />
-                ) : (
-                  <Eye size={18} color="#94a3b8" />
-                )}
-              </TouchableOpacity>
+            <View style={estilos.atalhos}>
+              {criando ? null : (
+                <Botao tipo="texto" desabilitado={ocupado} onPress={() => setPainel("senha")}>
+                  {t("forgotPassword")}
+                </Botao>
+              )}
+              {comCodigos ? null : (
+                <Botao tipo="texto" desabilitado={ocupado} onPress={() => setComCodigos(true)}>
+                  {t(criando ? "codesRegister" : "codesSignIn")}
+                </Botao>
+              )}
             </View>
-          </View>
 
-          {/* Forgot or change password link */}
-          {!isRegister && (
-            <View style={styles.forgotPasswordRow}>
-              <TouchableOpacity
-                onPress={() => setShowPasswordModal(true)}
-                style={styles.forgotPasswordButton}
-              >
-                <KeyRound size={13} color="#eab308" style={{ marginRight: 4 }} />
-                <Text style={styles.forgotPasswordText}>{t.forgotPassword}</Text>
-              </TouchableOpacity>
-            </View>
-          )}
-
-          {/* Group Code (Optional) */}
-          <View style={styles.inputGroup}>
-            <View style={styles.labelRow}>
-              <Text style={styles.label}>{t.labelGroupCode}</Text>
-              <Text style={styles.optionalBadge}>{t.badgeOptional}</Text>
-            </View>
-            <View style={styles.inputContainer}>
-              <Users size={18} color="#eab308" style={styles.inputIcon} />
-              <TextInput
-                style={[styles.input, styles.monoInput]}
-                placeholder={t.placeholderGroupCode}
-                placeholderTextColor="#64748b"
-                value={groupCode}
-                onChangeText={(text) => setGroupCode(text.trim().toUpperCase())}
+            {comCodigos ? (
+              <Campo
+                rotulo={t("labelGroupCode")}
+                value={liga}
+                onChangeText={(texto) => setLiga(texto.trim().toUpperCase())}
                 autoCapitalize="characters"
+                autoCorrect={false}
                 maxLength={32}
+                editable={!ocupado}
+                ajuda={t("groupCodeHint")}
               />
-            </View>
-            <Text style={styles.groupHint}>{t.groupCodeHint}</Text>
+            ) : null}
+            {comCodigos && criando ? (
+              <Campo
+                rotulo={t("labelInviteCode")}
+                value={convite}
+                onChangeText={(texto) => setConvite(texto.trim().toUpperCase())}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                maxLength={8}
+                editable={!ocupado}
+                ajuda={t("inviteCodeHint")}
+              />
+            ) : null}
+
+            {criando ? (
+              <View>
+                <Caixinha
+                  marcada={aceitos}
+                  onTrocar={(marcada) => {
+                    setAceitos(marcada);
+                    if (falta?.campo === "termos") setFalta(null);
+                  }}
+                  desabilitado={ocupado}
+                  erro={erroDe("termos")}
+                >
+                  {t("termsLabel")}
+                </Caixinha>
+                <Botao
+                  tipo="texto"
+                  desabilitado={ocupado}
+                  onPress={() => setPainel("termos")}
+                  style={estilos.lerTermos}
+                >
+                  {t("termsRead")}
+                </Botao>
+              </View>
+            ) : null}
+
+            {textoFalha && !campoDaFalha ? <MensagemErro>{textoFalha}</MensagemErro> : null}
+            {criando && falha?.codigo === "auth/email-already-in-use" ? (
+              <Botao tipo="contorno" onPress={() => trocarModo("entrar")}>
+                {t("signInInstead")}
+              </Botao>
+            ) : null}
+
+            <Botao alto ocupado={ocupado} onPress={enviar}>
+              {criando
+                ? t(ocupado ? "btnRegistering" : "btnRegister")
+                : t(ocupado ? "btnSigningIn" : "btnSignIn")}
+            </Botao>
           </View>
 
-          {/* Invite Code (Optional) */}
-          {isRegister && (
-            <View style={styles.inputGroup}>
-              <View style={styles.labelRow}>
-                <Text style={styles.label}>{t.labelInviteCode}</Text>
-                <Text style={styles.optionalBadge}>{t.badgeOptional}</Text>
-              </View>
-              <View style={styles.inputContainer}>
-                <Sparkles size={18} color="#eab308" style={styles.inputIcon} />
-                <TextInput
-                  style={[styles.input, styles.monoInput]}
-                  value={inviteCode}
-                  onChangeText={(text) => setInviteCode(text.trim().toUpperCase())}
-                  autoCapitalize="characters"
-                  autoCorrect={false}
-                  maxLength={8}
-                />
-              </View>
-              <Text style={styles.groupHint}>{t.inviteCodeHint}</Text>
-            </View>
-          )}
-
-          {/* Terms of use checkbox during registration */}
-          {isRegister && (
-            <View style={styles.termsCheckboxContainer}>
-              <TouchableOpacity
-                style={[
-                  styles.termsCheckbox,
-                  termsAccepted && styles.termsCheckboxChecked,
-                ]}
-                onPress={() => setTermsAccepted(!termsAccepted)}
-                activeOpacity={0.8}
-              >
-                {termsAccepted && <Text style={styles.termsCheckmark}>✓</Text>}
-              </TouchableOpacity>
-              <View style={styles.termsTextWrapper}>
-                <Text style={styles.termsMainText}>
-                  {t.termsLabel}{" "}
-                  <Text
-                    style={styles.termsLinkText}
-                    onPress={() => setShowTermsReadModal(true)}
-                  >
-                    {t.termsLink} (v{appSettings?.termsOfUseVersion ?? 1})
-                  </Text>
-                </Text>
-              </View>
-            </View>
-          )}
-
-          {/* Submit Button */}
-          <TouchableOpacity
-            style={[styles.submitButton, loading && styles.submitButtonDisabled]}
-            onPress={handleSubmit}
-            disabled={loading}
-            activeOpacity={0.8}
+          <View
+            style={[
+              estilos.coluna,
+              estilos.rodape,
+              { paddingBottom: Math.max(insets.bottom, ESPACO.p12) },
+            ]}
           >
-            {loading ? (
-              <ActivityIndicator color="#020617" />
-            ) : (
-              <Text style={styles.submitButtonText}>
-                {isRegister ? t.btnRegister : t.btnSignIn}
-              </Text>
-            )}
-          </TouchableOpacity>
-        </View>
-
-        {/* Footer info */}
-        <View style={styles.footerContainer}>
-          <Text style={styles.footerSecurity}>{t.footerSecurity}</Text>
-          <Text style={styles.footerVersion}>{APP_VERSION}</Text>
+            <View style={estilos.sobre}>
+              <Texto estilo="apoio" cor={colors.tinta2}>
+                {t("footerSecurity")}
+              </Texto>
+              <Texto estilo="apoio" cor={colors.tinta2} tabular>
+                {`${t("termsVersion")} ${getCurrentAppVersion()}`}
+              </Texto>
+            </View>
+            <Botao
+              tipo="texto"
+              rotulo={t("otherLanguageLabel")}
+              onPress={() => void changeLanguage(language === "pt-BR" ? "en-US" : "pt-BR")}
+            >
+              {t("otherLanguage")}
+            </Botao>
+          </View>
         </View>
       </ScrollView>
 
-      {/* Password Reset / Direct Change Modal */}
-      <LoginPasswordModal
-        isOpen={showPasswordModal}
-        onClose={() => setShowPasswordModal(false)}
-        initialEmail={email}
-        onPasswordChanged={(changedEmail) => {
-          setEmail(changedEmail);
-          setPassword("");
+      {painel === "senha" ? (
+        <SenhaPerdida
+          emailInicial={email}
+          t={t}
+          onFechar={() => setPainel(null)}
+          onTrocada={(novoEmail) => {
+            setPainel(null);
+            setEmail(novoEmail);
+            setSenha("");
+            setFalha(null);
+            setFalta(null);
+            setSenhaTrocada(true);
+          }}
+        />
+      ) : null}
+      <Termos
+        aberto={painel === "termos"}
+        texto={ajustes?.termsOfUseText}
+        versao={versaoDosTermos}
+        t={t}
+        onFechar={() => setPainel(null)}
+        onAceitar={() => {
+          setAceitos(true);
+          if (falta?.campo === "termos") setFalta(null);
+          setPainel(null);
         }}
-      />
-
-      {/* Terms of Use Modal */}
-      <TermsModal
-        isOpen={showTermsReadModal || Boolean(pendingTermsUser)}
-        termsText={appSettings?.termsOfUseText}
-        termsVersion={appSettings?.termsOfUseVersion ?? 1}
-        onAccept={async () => {
-          if (pendingTermsUser) {
-            await handleAcceptTerms();
-          } else {
-            setTermsAccepted(true);
-            setShowTermsReadModal(false);
-          }
-        }}
-        onDecline={async () => {
-          if (pendingTermsUser) {
-            await handleDeclineTerms();
-          } else {
-            setShowTermsReadModal(false);
-          }
-        }}
-        loading={isAcceptingTerms}
       />
     </KeyboardAvoidingView>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#020617",
-  },
-  scrollContent: {
-    flexGrow: 1,
-    justifyContent: "center",
-    paddingHorizontal: 20,
-    paddingVertical: 32,
-  },
-  topBarRow: {
+const estilos = StyleSheet.create({
+  tela: { flex: 1 },
+  conteudo: { flexGrow: 1 },
+  porta: { overflow: "hidden", justifyContent: "flex-end" },
+  trinco: { position: "absolute" },
+  coluna: { width: "100%", maxWidth: LARGURA_MAXIMA_FOLHA, alignSelf: "center" },
+  letreiro: { paddingHorizontal: ESPACO.p20, paddingBottom: ESPACO.p16 },
+  frase: { maxWidth: 176 },
+  folha: { flexGrow: 1 },
+  formulario: { gap: ESPACO.p16, padding: ESPACO.p20, paddingTop: ESPACO.p16 },
+  // O Aviso já traz a margem lateral da folha
+  recado: { marginHorizontal: -ESPACO.p20, marginVertical: -ESPACO.p12 },
+  atalhos: {
     flexDirection: "row",
+    flexWrap: "wrap",
     justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 14,
+    columnGap: ESPACO.p20,
+    marginVertical: -ESPACO.p8,
   },
-  langSwitchBtn: {
+  lerTermos: { alignSelf: "flex-start", marginLeft: 28 + ESPACO.p12 },
+  rodape: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "rgba(30, 41, 59, 0.8)",
-    borderWidth: 1,
-    borderColor: "rgba(234, 179, 8, 0.3)",
-    paddingVertical: 5,
-    paddingHorizontal: 10,
-    borderRadius: 16,
+    gap: ESPACO.p20,
+    marginTop: "auto",
+    paddingHorizontal: ESPACO.p20,
   },
-  langSwitchText: {
-    color: "#eab308",
-    fontSize: 12,
-    fontWeight: "bold",
-  },
-  badgeContainer: {
-    alignItems: "center",
-    marginBottom: 12,
-  },
-  badge: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "rgba(234, 179, 8, 0.12)",
-    borderWidth: 1,
-    borderColor: "rgba(234, 179, 8, 0.3)",
-    paddingVertical: 5,
-    paddingHorizontal: 12,
-    borderRadius: 20,
-  },
-  badgeText: {
-    color: "#eab308",
-    fontSize: 12,
-    fontWeight: "700",
-  },
-  header: {
-    alignItems: "center",
-    marginBottom: 18,
-  },
-  logoCircle: {
-    width: 76,
-    height: 76,
-    borderRadius: 24,
-    backgroundColor: "#eab308",
-    justifyContent: "center",
-    alignItems: "center",
-    shadowColor: "#eab308",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.35,
-    shadowRadius: 16,
-    elevation: 8,
-    marginBottom: 12,
-  },
-  logoIcon: {
-    fontSize: 42,
-  },
-  title: {
-    fontSize: 34,
-    fontWeight: "900",
-    color: "#f8fafc",
-    letterSpacing: -0.5,
-  },
-  subtitle: {
-    fontSize: 13,
-    color: "#94a3b8",
-    marginTop: 4,
-    textAlign: "center",
-    fontWeight: "500",
-  },
-  featuresRow: {
-    flexDirection: "row",
-    gap: 8,
-    marginBottom: 20,
-  },
-  featureCard: {
-    flex: 1,
-    backgroundColor: "#0f172a",
-    borderWidth: 1,
-    borderColor: "#1e293b",
-    borderRadius: 14,
-    padding: 10,
-    alignItems: "center",
-  },
-  featureTitle: {
-    color: "#f8fafc",
-    fontSize: 11,
-    fontWeight: "800",
-  },
-  featureSub: {
-    color: "#64748b",
-    fontSize: 10,
-    marginTop: 2,
-    textAlign: "center",
-  },
-  card: {
-    backgroundColor: "#0f172a",
-    borderRadius: 24,
-    padding: 22,
-    borderWidth: 1,
-    borderColor: "#1e293b",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.4,
-    shadowRadius: 20,
-    elevation: 6,
-  },
-  tabSwitch: {
-    flexDirection: "row",
-    backgroundColor: "#1e293b",
-    borderRadius: 14,
-    padding: 4,
-    marginBottom: 18,
-  },
-  tabButton: {
-    flex: 1,
-    paddingVertical: 10,
-    alignItems: "center",
-    borderRadius: 10,
-  },
-  tabButtonActive: {
-    backgroundColor: "#334155",
-  },
-  tabText: {
-    color: "#94a3b8",
-    fontWeight: "700",
-    fontSize: 13,
-  },
-  tabTextActive: {
-    color: "#f8fafc",
-  },
-  errorBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "rgba(239, 68, 68, 0.15)",
-    borderWidth: 1,
-    borderColor: "rgba(239, 68, 68, 0.4)",
-    padding: 12,
-    borderRadius: 12,
-    marginBottom: 16,
-  },
-  errorText: {
-    color: "#fca5a5",
-    fontSize: 13,
-    flex: 1,
-  },
-  inputGroup: {
-    marginBottom: 14,
-  },
-  labelRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 6,
-  },
-  label: {
-    color: "#cbd5e1",
-    fontSize: 12,
-    fontWeight: "600",
-    marginBottom: 6,
-  },
-  optionalBadge: {
-    fontSize: 10,
-    color: "#64748b",
-    fontWeight: "600",
-    backgroundColor: "#1e293b",
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  inputContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#1e293b",
-    borderWidth: 1,
-    borderColor: "#334155",
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 11,
-  },
-  inputIcon: {
-    marginRight: 10,
-  },
-  input: {
-    flex: 1,
-    color: "#f8fafc",
-    fontSize: 14,
-  },
-  monoInput: {
-    fontFamily: Platform.OS === "ios" ? "Courier" : "monospace",
-    letterSpacing: 1.5,
-    fontWeight: "700",
-  },
-  eyeButton: {
-    padding: 4,
-  },
-  forgotPasswordRow: {
-    alignItems: "flex-end",
-    marginTop: -4,
-    marginBottom: 14,
-  },
-  forgotPasswordButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 4,
-  },
-  forgotPasswordText: {
-    color: "#eab308",
-    fontSize: 12,
-    fontWeight: "700",
-  },
-  groupHint: {
-    color: "#64748b",
-    fontSize: 11,
-    marginTop: 4,
-    lineHeight: 15,
-  },
-  submitButton: {
-    backgroundColor: "#eab308",
-    borderRadius: 14,
-    paddingVertical: 14,
-    alignItems: "center",
-    marginTop: 8,
-    shadowColor: "#eab308",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
-    elevation: 4,
-  },
-  submitButtonDisabled: {
-    opacity: 0.6,
-  },
-  submitButtonText: {
-    color: "#020617",
-    fontSize: 15,
-    fontWeight: "900",
-  },
-  termsCheckboxContainer: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 10,
-    marginTop: 4,
-    marginBottom: 6,
-    paddingHorizontal: 2,
-  },
-  termsCheckbox: {
-    width: 20,
-    height: 20,
-    borderRadius: 6,
-    borderWidth: 1.5,
-    borderColor: "#475569",
-    backgroundColor: "#0f172a",
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 2,
-  },
-  termsCheckboxChecked: {
-    backgroundColor: "#eab308",
-    borderColor: "#eab308",
-  },
-  termsCheckmark: {
-    color: "#0f172a",
-    fontSize: 12,
-    fontWeight: "900",
-  },
-  termsTextWrapper: {
-    flex: 1,
-  },
-  termsMainText: {
-    fontSize: 12,
-    color: "#94a3b8",
-    lineHeight: 18,
-  },
-  termsLinkText: {
-    color: "#eab308",
-    fontWeight: "700",
-    textDecorationLine: "underline",
-  },
-  footerContainer: {
-    alignItems: "center",
-    marginTop: 22,
-    gap: 4,
-  },
-  footerSecurity: {
-    color: "#64748b",
-    fontSize: 11,
-    textAlign: "center",
-  },
-  footerVersion: {
-    color: "#475569",
-    fontSize: 11,
-    fontWeight: "600",
-  },
+  sobre: { flex: 1 },
 });

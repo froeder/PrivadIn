@@ -1,0 +1,12 @@
+export { default as Auditoria } from "./Auditoria";
+export { default as Cadastros } from "./Cadastros";
+export { default as Competicao } from "./Competicao";
+export { default as FecharEdicao } from "./FecharEdicao";
+export { default as FormularioItem } from "./FormularioItem";
+export { default as Indice, AREAS, type Area } from "./Indice";
+export { default as Ligas } from "./Ligas";
+export { default as Poopcoins } from "./Poopcoins";
+export { default as Prateleira } from "./Prateleira";
+export { default as Registros } from "./Registros";
+export type { AreaProps } from "./tipos";
+export { default as Usuarios } from "./Usuarios";

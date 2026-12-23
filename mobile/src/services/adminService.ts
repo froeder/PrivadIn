@@ -84,7 +84,10 @@ export function createAuditLogRecord({
 /**
  * Escuta todos os usuários cadastrados em tempo real
  */
-export function listenAllUsers(callback: (users: AppUser[]) => void): () => void {
+export function listenAllUsers(
+  callback: (users: AppUser[]) => void,
+  onErro?: () => void
+): () => void {
   const usersRef = collection(db, "users");
   return onSnapshot(
     usersRef,
@@ -102,6 +105,7 @@ export function listenAllUsers(callback: (users: AppUser[]) => void): () => void
     },
     (err) => {
       console.warn("Erro ao escutar usuários:", err);
+      onErro?.();
     }
   );
 }
@@ -109,7 +113,10 @@ export function listenAllUsers(callback: (users: AppUser[]) => void): () => void
 /**
  * Escuta as configurações globais em tempo real
  */
-export function listenAppSettings(callback: (settings: AppSettings) => void): () => void {
+export function listenAppSettings(
+  callback: (settings: AppSettings) => void,
+  onErro?: () => void
+): () => void {
   return onSnapshot(
     appSettingsDocRef,
     (snapshot) => {
@@ -125,6 +132,7 @@ export function listenAppSettings(callback: (settings: AppSettings) => void): ()
           termsOfUseText: data.termsOfUseText,
           termsOfUseVersion: Number(data.termsOfUseVersion ?? 1),
           competitionAnnouncement: data.competitionAnnouncement || "",
+          bonusTimeRanges: Array.isArray(data.bonusTimeRanges) ? data.bonusTimeRanges : [],
         });
       } else {
         callback({
@@ -140,6 +148,7 @@ export function listenAppSettings(callback: (settings: AppSettings) => void): ()
     },
     (err) => {
       console.warn("Erro ao escutar app_settings:", err);
+      onErro?.();
     }
   );
 }
@@ -149,7 +158,8 @@ export function listenAppSettings(callback: (settings: AppSettings) => void): ()
  */
 export function listenAuditLogs(
   callback: (logs: AdminAuditLog[]) => void,
-  limitCount: number = 60
+  limitCount: number = 60,
+  onErro?: () => void
 ): () => void {
   const q = query(adminLogsRef, orderBy("createdAt", "desc"), limit(limitCount));
   return onSnapshot(
@@ -166,6 +176,7 @@ export function listenAuditLogs(
     },
     (err) => {
       console.warn("Erro ao escutar logs de auditoria:", err);
+      onErro?.();
     }
   );
 }
@@ -582,122 +593,6 @@ export async function resetWeeklyCompetition(
 }
 
 /**
- * Formata amigavelmente a mensagem de um log de auditoria para exibição
- */
-export function formatAuditLogMessage(
-  log: AdminAuditLog,
-  usersMap: Map<string, AppUser>
-): string {
-  const adminName =
-    usersMap.get(log.adminId)?.name ||
-    usersMap.get(log.adminId)?.nickname ||
-    log.adminName ||
-    "Administrador";
-
-  const targetName = log.targetUserId
-    ? usersMap.get(log.targetUserId)?.name ||
-      usersMap.get(log.targetUserId)?.nickname ||
-      log.targetUserName ||
-      "Usuário"
-    : null;
-
-  switch (log.action) {
-    case "reset_weekly":
-      return typeof log.edition === "number"
-        ? `${adminName} disparou o fechamento semanal da Edição ${toRoman(log.edition)}.`
-        : `${adminName} disparou o fechamento da edição semanal.`;
-
-    case "deactivate_user":
-      return targetName
-        ? `${adminName} baniu/desativou o usuário ${targetName}.`
-        : `${adminName} desativou um usuário.`;
-
-    case "reactivate_user":
-      return targetName
-        ? `${adminName} reativou o usuário ${targetName}.`
-        : `${adminName} reativou um usuário.`;
-
-    case "promote_admin":
-      return targetName
-        ? `${adminName} promoveu ${targetName} a Administrador.`
-        : `${adminName} promoveu um usuário a Administrador.`;
-
-    case "demote_admin":
-      return targetName
-        ? `${adminName} rebaixou ${targetName} a Jogador.`
-        : `${adminName} removeu privilégio de Administrador de um usuário.`;
-
-    case "update_cooldown":
-      return typeof log.cooldownMinutes === "number"
-        ? targetName
-          ? `${adminName} ajustou cooldown de ${targetName} para ${log.cooldownMinutes} min.`
-          : `${adminName} alterou o cooldown geral entre logs para ${log.cooldownMinutes} min.`
-        : `${adminName} atualizou as configurações de cooldown.`;
-
-    case "update_points_per_log":
-      return typeof log.pointsPerLog === "number"
-        ? `${adminName} alterou os pontos base por log para ${log.pointsPerLog.toLocaleString()} pts.`
-        : `${adminName} alterou os pontos por log da competição.`;
-
-    case "update_poopcoin_rules":
-      return `${adminName} atualizou regras de PoopCoin (Custo Cuiter: ${
-        log.cuiterPostCost ?? 5
-      } PC, Ganho por log: ${log.poopcoinsPerLog ?? 1} PC).`;
-
-    case "update_competition_announcement":
-      return `${adminName} atualizou o comunicado oficial da competição.`;
-
-    case "adjust_points":
-      return targetName && typeof log.delta === "number"
-        ? `${adminName} ajustou ${log.delta > 0 ? `+${log.delta}` : log.delta} pontos de ${targetName}.`
-        : `${adminName} realizou um ajuste manual de pontos.`;
-
-    case "adjust_poopcoins":
-      return targetName && typeof log.poopcoins === "number"
-        ? `${adminName} ajustou ${
-            log.poopcoins > 0 ? `+${log.poopcoins}` : log.poopcoins
-          } PoopCoins de ${targetName}.`
-        : `${adminName} realizou um manual ajuste de PoopCoins.`;
-
-    case "remove_log":
-      return targetName
-        ? `${adminName} removeu um registro de ${targetName}${
-            typeof log.points === "number" ? ` (-${log.points} pts)` : ""
-          }.`
-        : `${adminName} removeu um registro de cagada.`;
-
-    case "reverse_poopcoin_transaction":
-      return `${adminName} reverteu uma transação no Ledger de PoopCoins.`;
-
-    case "migrate_poopcoins":
-      return `${adminName} executou uma migração em lote de PoopCoins.`;
-
-    case "recalculate_poopcoin_supply":
-      return `${adminName} recalculou o suprimento total da rede PoopCoin.`;
-
-    case "update_terms_of_use":
-      return typeof log.edition === "number"
-        ? `${adminName} publicou uma nova versão (${log.edition}) dos Termos de Uso.`
-        : `${adminName} atualizou os Termos de Uso da plataforma.`;
-
-    case "delete_group":
-      return `${adminName} excluiu um grupo da organização.`;
-
-    case "create_shop_item":
-      return (log as any).reason || `${adminName} cadastrou um novo item na Loja de Poopcoins.`;
-
-    case "update_shop_item":
-      return (log as any).reason || `${adminName} atualizou um item na Loja de Poopcoins.`;
-
-    case "delete_shop_item":
-      return (log as any).reason || `${adminName} removeu um item da Loja de Poopcoins.`;
-
-    default:
-      return `${adminName} executou uma ação administrativa (${log.action}).`;
-  }
-}
-
-/**
  * Ajusta manualmente pontos totais e semanais de um usuário
  */
 export async function adjustUserPoints(
@@ -735,7 +630,8 @@ export async function adjustUserPoints(
  */
 export function listenAllPoopLogs(
   callback: (logs: PoopLog[]) => void,
-  limitCount: number = 50
+  limitCount: number = 50,
+  onErro?: () => void
 ): () => void {
   const q = query(collection(db, "poop_logs"), orderBy("createdAt", "desc"), limit(limitCount));
   return onSnapshot(
@@ -752,6 +648,7 @@ export function listenAllPoopLogs(
     },
     (err) => {
       console.warn("Erro ao escutar poop_logs:", err);
+      onErro?.();
     }
   );
 }
@@ -774,6 +671,9 @@ export async function removePoopLogAsAdmin(admin: AppUser, log: PoopLog): Promis
   const logRef = doc(db, "poop_logs", log.id);
   const userRef = doc(db, "users", log.userId);
 
+  // Quem excluiu a conta não tem mais de onde tirar pontos, e o lote inteiro falharia
+  const contaExiste = (await getDoc(userRef)).exists();
+
   const batch = writeBatch(db);
   batch.delete(logRef);
 
@@ -786,7 +686,7 @@ export async function removePoopLogAsAdmin(admin: AppUser, log: PoopLog): Promis
   if (poopcoinsToRemove > 0) {
     userUpdates.poopcoinBalance = increment(-poopcoinsToRemove);
   }
-  batch.update(userRef, userUpdates);
+  if (contaExiste) batch.update(userRef, userUpdates);
 
   const auditRef = doc(adminLogsRef);
   batch.set(
@@ -807,7 +707,10 @@ export async function removePoopLogAsAdmin(admin: AppUser, log: PoopLog): Promis
 /**
  * Escuta todos os grupos/ligas criados na plataforma em tempo real
  */
-export function listenAllGroups(callback: (groups: RankingGroup[]) => void): () => void {
+export function listenAllGroups(
+  callback: (groups: RankingGroup[]) => void,
+  onErro?: () => void
+): () => void {
   const q = query(collection(db, "groups"), orderBy("createdAt", "desc"));
   return onSnapshot(
     q,
@@ -823,6 +726,7 @@ export function listenAllGroups(callback: (groups: RankingGroup[]) => void): () 
     },
     (err) => {
       console.warn("Erro ao escutar groups:", err);
+      onErro?.();
     }
   );
 }
@@ -831,10 +735,14 @@ export function listenAllGroups(callback: (groups: RankingGroup[]) => void): () 
  * Exclui um grupo e desvincula a posse do proprietário
  */
 export async function deleteGroupAsAdmin(admin: AppUser, group: RankingGroup): Promise<void> {
+  const donoRef = group.ownerId ? doc(db, "users", group.ownerId) : null;
+  // Se a conta de quem criou não existe mais, o lote inteiro falharia
+  const donoExiste = donoRef ? (await getDoc(donoRef)).exists() : false;
+
   const batch = writeBatch(db);
   batch.delete(doc(db, "groups", group.id));
-  if (group.ownerId) {
-    batch.update(doc(db, "users", group.ownerId), { ownedGroupId: null });
+  if (donoRef && donoExiste) {
+    batch.update(donoRef, { ownedGroupId: null });
   }
 
   const auditRef = doc(adminLogsRef);
@@ -854,7 +762,8 @@ export async function deleteGroupAsAdmin(admin: AppUser, group: RankingGroup): P
  */
 export function listenRegistrationAttempts(
   callback: (attempts: RegistrationAttempt[]) => void,
-  limitCount: number = 50
+  limitCount: number = 50,
+  onErro?: () => void
 ): () => void {
   const q = query(
     collection(db, "registration_attempts"),
@@ -875,6 +784,7 @@ export function listenRegistrationAttempts(
     },
     (err) => {
       console.warn("Erro ao escutar registration_attempts:", err);
+      onErro?.();
     }
   );
 }

@@ -6,26 +6,13 @@ import {
   query,
   Timestamp,
   where,
+  type Query,
 } from "firebase/firestore";
 import { db } from "./firebase";
 import { getAllEditions } from "./editionService";
 import { AppUser, CuiterPost, PoopLog, PoopcoinTransaction } from "../types";
 import { parseLogDate, getUserHourlyRate } from "../utils/analytics";
-
-const MONTH_NAMES = [
-  "Janeiro",
-  "Fevereiro",
-  "Março",
-  "Abril",
-  "Maio",
-  "Junho",
-  "Julho",
-  "Agosto",
-  "Setembro",
-  "Outubro",
-  "Novembro",
-  "Dezembro",
-];
+import { NOMES_DOS_MESES } from "../utils/sessoes";
 
 const WEEKDAY_NAMES = [
   "Domingo",
@@ -87,7 +74,11 @@ export interface YearInReviewStats {
   cuiter: YearInReviewCuiter;
   poopcoins: YearInReviewPoopcoins;
   hasEnoughData: boolean;
+  /** O que não carregou e ficou de fora, para a tela não dar o ano como completo */
+  faltou: ParteDoAno[];
 }
+
+export type ParteDoAno = "ranking" | "Cuiter" | "poopcoins";
 
 function yearBounds(year: number) {
   return {
@@ -104,6 +95,13 @@ function dayKey(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
     d.getDate()
   ).padStart(2, "0")}`;
+}
+
+/** Sem conexão, o Firestore responde com o que tem em memória, e a conta sairia menor. */
+async function buscar(q: Query) {
+  const snap = await getDocs(q);
+  if (snap.metadata?.fromCache) throw new Error("Sem conexão com o servidor.");
+  return snap;
 }
 
 /**
@@ -127,10 +125,10 @@ async function fetchUserDocsInYear<T>(
       where("createdAt", "<", Timestamp.fromDate(end)),
       orderBy("createdAt", "desc")
     );
-    docs = (await getDocs(q)).docs;
+    docs = (await buscar(q)).docs;
   } catch (err) {
     console.warn(`[yearInReview] Consulta por intervalo em ${collectionName} falhou, usando fallback:`, err);
-    docs = (await getDocs(query(ref, where("userId", "==", userId)))).docs.filter((d) =>
+    docs = (await buscar(query(ref, where("userId", "==", userId)))).docs.filter((d) =>
       inYear(parseLogDate(d.data().createdAt), year)
     );
   }
@@ -138,21 +136,16 @@ async function fetchUserDocsInYear<T>(
 }
 
 async function fetchUserTransactions(userId: string, year: number): Promise<PoopcoinTransaction[]> {
-  try {
-    const q = query(
-      collection(db, "poopcoin_transactions"),
-      where("affectedUserIds", "array-contains", userId),
-      orderBy("sequence", "desc"),
-      limit(1000)
-    );
-    const snap = await getDocs(q);
-    return snap.docs
-      .map((d) => ({ id: d.id, ...(d.data() as object) }) as PoopcoinTransaction)
-      .filter((tx) => tx.status !== "reversed" && inYear(parseLogDate(tx.createdAt), year));
-  } catch (err) {
-    console.warn("[yearInReview] Falha ao buscar transações de Poopcoins:", err);
-    return [];
-  }
+  const q = query(
+    collection(db, "poopcoin_transactions"),
+    where("affectedUserIds", "array-contains", userId),
+    orderBy("sequence", "desc"),
+    limit(1000)
+  );
+  const snap = await buscar(q);
+  return snap.docs
+    .map((d) => ({ id: d.id, ...(d.data() as object) }) as PoopcoinTransaction)
+    .filter((tx) => tx.status !== "reversed" && inYear(parseLogDate(tx.createdAt), year));
 }
 
 function computeLongestStreak(dayKeys: string[]): number {
@@ -250,7 +243,7 @@ function summarizeLogs(logs: PoopLog[], hourlyRate: number) {
     firstLogDate,
     monthlyCounts,
     topMonth:
-      monthIdx >= 0 ? { index: monthIdx, name: MONTH_NAMES[monthIdx], count: monthlyCounts[monthIdx] } : null,
+      monthIdx >= 0 ? { index: monthIdx, name: NOMES_DOS_MESES[monthIdx], count: monthlyCounts[monthIdx] } : null,
     topWeekday:
       weekdayIdx >= 0
         ? { index: weekdayIdx, name: WEEKDAY_NAMES[weekdayIdx], count: weekdayCounts[weekdayIdx] }
@@ -339,31 +332,32 @@ function summarizePoopcoins(txs: PoopcoinTransaction[], userId: string): YearInR
  * Agrega os dados do usuário no ano: logs, edições do ranking semanal,
  * posts do Cuiter e transações de Poopcoins. São 4 consultas em paralelo,
  * todas limitadas ao próprio usuário (exceto edições, que são poucas).
+ * Sem os logs não há retrospectiva, então a falha deles sobe para a tela;
+ * a das outras partes vai em `faltou`.
  */
 export async function fetchYearInReview(
   user: AppUser,
   year: number = new Date().getFullYear()
 ): Promise<YearInReviewStats> {
+  const faltou: ParteDoAno[] = [];
+  const semParar = <T,>(parte: ParteDoAno, busca: Promise<T>, vazio: T) =>
+    busca.catch((err) => {
+      console.warn(`[yearInReview] Falha ao buscar ${parte}:`, err);
+      faltou.push(parte);
+      return vazio;
+    });
+
   const [logs, posts, txs, ranking] = await Promise.all([
-    fetchUserDocsInYear<PoopLog>("poop_logs", user.uid, year).catch((err) => {
-      console.warn("[yearInReview] Falha ao buscar logs:", err);
-      return [] as PoopLog[];
-    }),
-    fetchUserDocsInYear<CuiterPost>("cuiter_posts", user.uid, year).catch((err) => {
-      console.warn("[yearInReview] Falha ao buscar posts do Cuiter:", err);
-      return [] as CuiterPost[];
-    }),
-    fetchUserTransactions(user.uid, year),
-    summarizeRanking(user.uid, year).catch((err) => {
-      console.warn("[yearInReview] Falha ao buscar edições:", err);
-      return {
-        editionsPlayed: 0,
-        bestRank: null,
-        bestRankEdition: null,
-        podiums: 0,
-        wins: 0,
-        bestEditionPoints: 0,
-      } as YearInReviewRanking;
+    fetchUserDocsInYear<PoopLog>("poop_logs", user.uid, year),
+    semParar("Cuiter", fetchUserDocsInYear<CuiterPost>("cuiter_posts", user.uid, year), []),
+    semParar("poopcoins", fetchUserTransactions(user.uid, year), []),
+    semParar("ranking", summarizeRanking(user.uid, year), {
+      editionsPlayed: 0,
+      bestRank: null,
+      bestRankEdition: null,
+      podiums: 0,
+      wins: 0,
+      bestEditionPoints: 0,
     }),
   ]);
 
@@ -377,12 +371,6 @@ export async function fetchYearInReview(
     cuiter: summarizeCuiter(posts, user.uid),
     poopcoins: summarizePoopcoins(txs, user.uid),
     hasEnoughData: logStats.totalLogs >= YEAR_IN_REVIEW_MIN_LOGS,
+    faltou,
   };
 }
-
-export function formatHourRange(hour: number): string {
-  const next = (hour + 1) % 24;
-  return `${String(hour).padStart(2, "0")}h–${String(next).padStart(2, "0")}h`;
-}
-
-export const YEAR_IN_REVIEW_MONTHS_SHORT = MONTH_NAMES.map((m) => m.slice(0, 3));

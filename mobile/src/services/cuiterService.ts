@@ -296,7 +296,9 @@ export async function togglePostReaction(
 
 export async function fetchUserCuiterPosts(
   userId: string,
-  limitCount = 10
+  limitCount = 10,
+  /** Sem ele, uma falha é igual a não ter posts */
+  onErro?: () => void
 ): Promise<CuiterPost[]> {
   try {
     const q = query(
@@ -312,11 +314,16 @@ export async function fetchUserCuiterPosts(
     } as CuiterPost));
   } catch (error) {
     console.error("Erro ao buscar posts do usuário:", error);
+    onErro?.();
     return [];
   }
 }
 
-export async function fetchUserProfile(userId: string): Promise<AppUser | null> {
+export async function fetchUserProfile(
+  userId: string,
+  /** Sem ele, uma falha é igual a não existir */
+  onErro?: () => void
+): Promise<AppUser | null> {
   try {
     const snap = await getDoc(doc(db, "users", userId));
     if (!snap.exists()) return null;
@@ -326,6 +333,7 @@ export async function fetchUserProfile(userId: string): Promise<AppUser | null> 
     } as AppUser;
   } catch (error) {
     console.error("Erro ao buscar perfil do usuário:", error);
+    onErro?.();
     return null;
   }
 }
@@ -436,14 +444,19 @@ export async function createCuiterComment(
 
   await runTransaction(db, async (transaction) => {
     const userRef = doc(db, "users", user.uid);
-    const [userSnapshot, headSnapshot] = await Promise.all([
+    // O Firestore recusa a transação se houver leitura depois de uma gravação
+    const [userSnapshot, headSnapshot, postSnapshot] = await Promise.all([
       transaction.get(userRef),
       transaction.get(poopcoinChainHeadRef),
+      transaction.get(postRef),
     ]);
 
     const userData = userSnapshot.data() as AppUser | undefined;
     if (!userData || userData.isActive === false) {
       throw new Error("Seu usuário não está ativo para responder.");
+    }
+    if (!postSnapshot.exists()) {
+      throw new Error("Esse post não existe mais.");
     }
 
     const liveBalance = Number(userData.poopcoinBalance ?? 0);
@@ -532,7 +545,6 @@ export async function createCuiterComment(
     });
 
     // 4. Cria a resposta e incrementa o contador do post
-    const postSnapshot = await transaction.get(postRef);
     const currentCommentsCount = Number(postSnapshot.data()?.commentsCount || 0);
 
     transaction.set(newCommentRef, commentData);
