@@ -1,5 +1,4 @@
 export { default as Shell } from "./Shell";
-export { default as NotificationCenter } from "./NotificationCenter";
 export { AvatarImage, default as AvatarImageDefault } from "./AvatarImage";
 export { default as UserAvatar } from "./UserAvatar";
 export { default as RankingList } from "./RankingList";

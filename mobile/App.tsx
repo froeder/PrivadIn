@@ -159,7 +159,7 @@ function MainApp() {
           onTabChange={setCurrentTab}
           edition={appSettings?.edition ?? 1}
         >
-          <ErrorBoundary key={currentTab} fallbackTitle="Ops! Falha ao carregar esta tela.">
+          <ErrorBoundary key={currentTab}>
             {currentTab === "timer" && (
               <DashboardScreen
                 user={appUser}

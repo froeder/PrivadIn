@@ -463,7 +463,7 @@ export default function YearInReviewScreen({ visible, user, onClose, year }: Yea
 
   return (
     <Modal visible={visible} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <ErrorBoundary fallbackTitle="Ops! Falha ao carregar a retrospectiva.">
+      <ErrorBoundary onFechar={onClose}>
       <View style={[styles.root, { backgroundColor: currentSlide?.background ?? "#020617" }]}>
         {stats ? <YearInReviewShareCard ref={shareCardRef} stats={stats} /> : null}
 

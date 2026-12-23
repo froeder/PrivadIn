@@ -7,7 +7,7 @@ import { useTheme } from "../hooks/useTheme";
 import { usePoopNotifications } from "../hooks/usePoopNotifications";
 import { PAREDE_POR_ABA } from "../theme";
 import { Barra, Cabecalho } from "./ui";
-import NotificationCenter from "./NotificationCenter";
+import Notificacoes from "./Notificacoes";
 
 export interface ShellProps {
   currentUser: AppUser | null;
@@ -62,10 +62,13 @@ export default function Shell({
     return () => inscricao.remove();
   }, [currentTab, onTabChange]);
 
-  const abrirNotificacoes = useCallback(() => {
-    setNotificationsOpen(true);
+  const abrirNotificacoes = useCallback(() => setNotificationsOpen(true), []);
+
+  // Só ao fechar: enquanto o painel está aberto, dá para ver o que é novo
+  const fecharNotificacoes = () => {
+    setNotificationsOpen(false);
     if (unreadCount > 0) markAllAsRead();
-  }, [unreadCount, markAllAsRead]);
+  };
 
   const contexto = useMemo(
     () => ({
@@ -89,17 +92,15 @@ export default function Shell({
         <View style={styles.content}>{children}</View>
         <Barra atual={currentTab} onTrocar={onTabChange} />
 
-        <NotificationCenter
-          isOpen={notificationsOpen}
-          onClose={() => setNotificationsOpen(false)}
-          notifications={notifications}
-          unreadCount={unreadCount}
-          onMarkAllAsRead={markAllAsRead}
-          onClearNotifications={clearNotifications}
-          permission={permission}
-          onRequestPermission={requestNotificationPermission}
-          onSelectNotification={(item) => {
-            setNotificationsOpen(false);
+        <Notificacoes
+          aberto={notificationsOpen}
+          avisos={notifications}
+          permissao={permission}
+          onFechar={fecharNotificacoes}
+          onLimpar={clearNotifications}
+          onPedirPermissao={() => void requestNotificationPermission()}
+          onEscolher={(item) => {
+            fecharNotificacoes();
             if (item.type === "cuiter") {
               onTabChange("cuiter");
             } else if (item.type === "poopcoin") {
