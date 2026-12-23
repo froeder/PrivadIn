@@ -22,6 +22,7 @@ import {
   Folheto,
   Linha,
   MensagemErro,
+  Prontos,
   Texto,
   Vazio,
 } from "./ui";
@@ -264,34 +265,17 @@ export default function TransferPoopcoinsModal({
         }
         erro={erro}
       />
-      <View style={estilos.prontos}>
-        {[...VALORES_PRONTOS, disponivel].map((pronto, i) => {
-          const tudo = i === VALORES_PRONTOS.length;
-          const escolhido = valor === pronto && (tudo ? !VALORES_PRONTOS.includes(pronto) : true);
-          return (
-            <Pressable
-              key={tudo ? "tudo" : pronto}
-              onPress={() => {
-                setQuantia(String(Math.floor(pronto)));
-                setErro(null);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={tudo ? `Tudo, ${formatPoopcoins(pronto)}` : String(pronto)}
-              accessibilityState={{ selected: escolhido }}
-              style={({ pressed }) => [
-                estilos.pronto,
-                { borderColor: colors.tinta },
-                escolhido && { backgroundColor: colors.tinta },
-                pressed && { opacity: 0.6 },
-              ]}
-            >
-              <Texto forte cor={escolhido ? colors.louca : colors.tinta} tabular>
-                {tudo ? "Tudo" : String(pronto)}
-              </Texto>
-            </Pressable>
-          );
-        })}
-      </View>
+      <Prontos
+        opcoes={[
+          ...VALORES_PRONTOS.map((pronto) => ({ valor: pronto, nome: String(pronto) })),
+          { valor: disponivel, nome: "Tudo", rotulo: `Tudo, ${formatPoopcoins(disponivel)}` },
+        ]}
+        atual={valor}
+        onEscolher={(pronto) => {
+          setQuantia(String(Math.floor(pronto)));
+          setErro(null);
+        }}
+      />
       <Campo
         rotulo="Recado"
         ajuda="Opcional. Aparece no extrato da firma."
@@ -366,14 +350,4 @@ const estilos = StyleSheet.create({
   ninguem: { paddingHorizontal: ESPACO.p20, paddingVertical: ESPACO.p12 },
   destino: { flexDirection: "row", alignItems: "center", gap: ESPACO.p12 },
   nomeDestino: { flex: 1 },
-  prontos: { flexDirection: "row", flexWrap: "wrap", gap: ESPACO.p8 },
-  pronto: {
-    minWidth: TOQUE_MINIMO + 4,
-    minHeight: TOQUE_MINIMO,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: ESPACO.p8,
-    borderWidth: 2,
-    borderRadius: RAIO.placa,
-  },
 });

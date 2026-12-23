@@ -204,7 +204,6 @@ function MainApp() {
               <AnalyticsScreen
                 user={appUser}
                 onRefreshUser={() => loadUserData(firebaseUser)}
-                onBack={() => setCurrentTab("timer")}
                 initialMode={analyticsMode}
               />
             )}

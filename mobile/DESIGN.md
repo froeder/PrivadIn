@@ -1,6 +1,6 @@
 # PrivadIn mobile: design
 
-Estado: **aprovado, em implementação**. Prontos: tokens, componentes de base, barra de cinco abas, Trono, Recibo, Ranking, Ligas, Moedas, o envio de poopcoins e Cuiter. As outras telas ainda têm o visual antigo, sob o cabeçalho novo. Este arquivo vale para `/mobile`; a versão web antiga em `/src` saiu de uso e está fora do escopo.
+Estado: **aprovado, em implementação**. Prontos: tokens, componentes de base, barra de cinco abas, Trono, Recibo, Ranking, Ligas, Moedas, o envio de poopcoins, Cuiter e Histórico. As outras telas ainda têm o visual antigo, sob o cabeçalho novo. Este arquivo vale para `/mobile`; a versão web antiga em `/src` saiu de uso e está fora do escopo.
 
 Mockups: https://claude.ai/artifact/6ddrFKhnnSTJJpFb4J7b9c (privado). Os dados que aparecem neles são exemplos.
 
@@ -260,7 +260,9 @@ Séria no tom, absurda no assunto. O vocabulário atual fica: "Registrar cagada"
 | `Trinco` | Janela com estado, pino e anel de tempo | Timer e avisos de horário |
 | `Parede` | Fundo liso na cor do ambiente | Cabeçalhos em card |
 | `Riscos` | Contagem de dias seguidos | Badge de sequência |
-| `Barras` | Sessões por hora e valor por dia da semana | Gráficos com estilos próprios |
+| `Barras` | Sessões por hora e nos últimos 7 dias; tocar em uma barra troca a leitura | Gráficos com estilos próprios |
+| `Prontos` | Valores de um toque, abaixo do campo; no envio e na correção de sessão | Botões locais |
+| `Plaquinha` | Placa de latão parafusada para o que foi conquistado; sem conquista, só a marca e os furos | Emojis de conquista |
 | `Folha` | Superfície de leitura | `Card` |
 | `Cabecalho` | Título, ações e avatar | Barra superior e menu lateral |
 | `Barra` | Cinco abas | Barra atual de seis |
@@ -356,7 +358,13 @@ As três reações continuam: coração, cocô e "kkk". A sua fica marcada em ro
 
 **Enviar poopcoins.** Um `Folheto` em três passos: para quem (lista de colegas ou ID), quanto (com valores prontos e recado) e conferir, com o saldo que sobra. O resultado aparece no mesmo painel. É o mesmo em Moedas, Ranking, Ligas, Cuiter e Perfil; quando a pessoa já foi escolhida, começa no segundo passo.
 
-**Histórico.** Barras lisas por hora do dia, com o pico em tinta e o valor escrito em cima. O gráfico mostra só o intervalo com sessões, em vez das 24 horas quase vazias; números principais, últimos 7 dias, parcela no expediente, dias da semana, conquistas em lista com progresso e sessões com corrigir, excluir e abrir no mapa.
+**Histórico.** Duas vistas no seletor, sobre a parede lilás: Números e Sessões.
+
+*Números.* A parede traz as sessões por hora do dia em barras de louça, com o pico em tinta, o valor escrito em cima e a frase pronta: "Seu pico é às 14h". O gráfico mostra só o intervalo com sessões, em vez das 24 horas quase vazias. Quando duas horas empatam, a frase cita as duas; quando todas empatam, diz "Sem horário preferido". Tocar em uma barra troca a frase pela leitura daquela hora. Com muitas horas, os nomes aparecem de duas em duas ou de três em três, e o da barra marcada sempre aparece.
+
+Abaixo, quatro números (por ano, média por sessão, desde o começo, tempo no trono) com a conta do ano por extenso, últimos 7 dias, dias que mais rendem e parcela no expediente. As conquistas vêm em dois grupos: as que faltam, da mais próxima para a mais distante, e as conquistadas, com `Plaquinha`.
+
+*Sessões.* Lista por mês, com o total de cada mês, no lugar das páginas numeradas. Aparecem 20 por vez, com "Mostrar mais". Tocar em uma sessão abre um `Folheto` com os detalhes, Corrigir, Ver no mapa (quando há local) e Excluir. A correção mostra o valor antes e depois; a exclusão mostra o que será descontado. Os dois usam a mesma conta da gravação.
 
 **Perfil.** Crachá com foto, título, frase, troféus em plaquinhas de latão e sequência, sobre a louça escolhida pela pessoa. Aparecem os três troféus mais recentes e "e mais 5 edições vencidas", que abre a lista completa. Abaixo, um índice em lista no lugar das cinco abas: Administração (só admin), Identidade, Jornada, Salário, Meus itens, Retrospectiva, Convidar colegas, Som/tema/idioma, Notificações, Segurança e dados, Sobre, Sair.
 
@@ -431,16 +439,16 @@ Com "reduzir movimento" ligado, as trocas são imediatas e o rolo do Cuiter não
 
 ## 10. Implementação
 
-Aprovada. Os itens 1 a 3 estão feitos; o 4 foi feito no navegador e falta em aparelho. No item 5, Ranking, Ligas, Moedas, o envio e Cuiter estão aprovados.
+Aprovada. Os itens 1 a 3 estão feitos; o 4 foi feito no navegador e falta em aparelho. No item 5, Ranking, Ligas, Moedas, o envio, Cuiter e Histórico estão aprovados.
 
 1. **Tokens**: `src/theme/` com cores dos dois temas, tipografia, espaço e raio. Fontes carregadas antes da primeira tela.
-2. **Componentes de base**, em `src/components/ui/`: os que Trono, Ranking, Ligas, Moedas e Cuiter usam já existem. `Barras` e `Cracha` nascem com a primeira tela que precisar deles.
+2. **Componentes de base**, em `src/components/ui/`: os que Trono, Ranking, Ligas, Moedas, Cuiter e Histórico usam já existem. `Cracha` nasce com o Perfil.
 3. **Tela representativa: Trono e Recibo.** Exercita quase todos os componentes e o fluxo central.
 4. **Revisão visual** no navegador e depois em aparelho: 360 dp, tela alta, dois temas, fonte ampliada. Pausa para aprovação.
 5. **Navegação e demais telas**: Ranking e Ligas, Moedas, Cuiter, Histórico, Perfil, Entrar, painéis, Retrospectiva, imagens, Administração.
 6. **Controle de qualidade** por tela, com a lista abaixo.
 
-Regras: regras de negócio e modelo de dados não mudam. Em `groupService`, a leitura de ligas passou a devolver a falha em vez de uma lista vazia, para a tela não dizer "Nenhuma liga ainda" sem conexão, e as mensagens usam "liga" no lugar de "grupo". Em `poopcoinService`, os dois ouvintes do extrato avisam quando falham, pelo mesmo motivo, e quatro mensagens de erro foram reescritas; preços, limites e gravações são os mesmos. Em `cuiterService`, responder a um post falhava sempre, porque a transação lia o post depois de gravar, e o Firestore recusa essa ordem; a leitura passou para o começo. Telas novas e antigas convivem durante a migração. Antes de cada etapa, consultar a documentação do Expo 58.
+Regras: regras de negócio e modelo de dados não mudam. Em `groupService`, a leitura de ligas passou a devolver a falha em vez de uma lista vazia, para a tela não dizer "Nenhuma liga ainda" sem conexão, e as mensagens usam "liga" no lugar de "grupo". Em `poopcoinService`, os dois ouvintes do extrato avisam quando falham, pelo mesmo motivo, e quatro mensagens de erro foram reescritas; preços, limites e gravações são os mesmos. Em `cuiterService`, responder a um post falhava sempre, porque a transação lia o post depois de gravar, e o Firestore recusa essa ordem; a leitura passou para o começo. Em `poopService`, a leitura das sessões avisa quando falha, e as contas de desconto e de taxa saíram para funções que a tela também usa; as regras são as mesmas. Telas novas e antigas convivem durante a migração. Antes de cada etapa, consultar a documentação do Expo 58.
 
 **A verificar no aparelho**: teclado sobre o `Folheto` nos formulários de liga, no envio e ao escrever no Cuiter, seletor de Moedas preso no topo ao rolar, voltar do Android dentro de uma liga, texto curvo do trinco em `react-native-svg` (alternativa: texto reto na janela), giro do pino, traço do risco no recibo, captura das imagens com as fontes novas.
 

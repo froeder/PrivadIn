@@ -18,7 +18,14 @@ export interface ShellProps {
 }
 
 /** Telas já redesenhadas trazem o próprio cabeçalho; as outras recebem um daqui. */
-const TELAS_COM_CABECALHO: TabType[] = ["timer", "ranking", "cuiter", "groups", "poopcoins"];
+const TELAS_COM_CABECALHO: TabType[] = [
+  "timer",
+  "ranking",
+  "cuiter",
+  "groups",
+  "poopcoins",
+  "analytics",
+];
 
 /** Para onde o botão voltar do Android leva. No Trono, sai do app. */
 const VOLTAR_PARA: Partial<Record<TabType, TabType>> = {

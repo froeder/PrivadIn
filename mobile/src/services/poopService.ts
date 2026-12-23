@@ -84,6 +84,9 @@ export function resolvePointsPerLog(
   return pointsPerLog;
 }
 
+/** Observação gravada quando a pessoa não escreve nenhuma */
+export const NOTA_PADRAO = "Cagada remunerada pelo app mobile";
+
 export async function registerPoopLog(
   user: AppUser,
   durationSeconds: number,
@@ -133,7 +136,7 @@ export async function registerPoopLog(
     poopcoinsEarned: 0,
     isWeeklyActive: true,
     competitionEdition: currentEdition,
-    note: note || "Cagada remunerada pelo app mobile",
+    note: note || NOTA_PADRAO,
     createdAt: serverTimestamp(),
   };
 
@@ -257,7 +260,11 @@ export async function getUserRecentLogs(userId: string, count = 10): Promise<Poo
 
 export const getUserLogs = getUserRecentLogs;
 
-export async function getUserAllLogs(userId: string): Promise<PoopLog[]> {
+export async function getUserAllLogs(
+  userId: string,
+  /** Sem ele, uma falha é igual a não ter registros */
+  onErro?: () => void
+): Promise<PoopLog[]> {
   try {
     let snapshot;
     try {
@@ -288,6 +295,7 @@ export async function getUserAllLogs(userId: string): Promise<PoopLog[]> {
     return logs;
   } catch (error) {
     console.error("Error fetching all user logs:", error);
+    onErro?.();
     return [];
   }
 }
@@ -411,6 +419,25 @@ export async function updateUserFinancialSettings(
   });
 }
 
+/** Quantos poopcoins saem do saldo quando um registro é excluído. */
+export function poopcoinsPerdidos(user: AppUser, log: PoopLog): number {
+  const earnedPoopcoins =
+    typeof log.poopcoinsEarned === "number"
+      ? log.poopcoinsEarned
+      : log.poopcoinTransactionHash
+      ? 1
+      : 0;
+  // Quem tem bônus de convite não pode descer abaixo da parte bloqueada
+  return user.poopcoinLockedBalance
+    ? Math.min(earnedPoopcoins, getTransferablePoopcoins(user))
+    : earnedPoopcoins;
+}
+
+/** Valor por hora usado ao recalcular um registro corrigido. */
+export function taxaDaCorrecao(user: AppUser): number {
+  return user.hourlyRate || (user.salary ? user.salary / 176 : 20);
+}
+
 /**
  * Remove um registro de cagada próprio do usuário e recalcula
  * automaticamente seus pontos acumulados (totalPoints, weeklyPoints)
@@ -421,16 +448,7 @@ export async function deleteUserPoopLog(user: AppUser, log: PoopLog): Promise<vo
   if (log.userId !== user.uid) throw new Error("Você só pode excluir seus próprios registros.");
 
   const pointsToRemove = typeof log.points === "number" ? log.points : 2000;
-  const earnedPoopcoins =
-    typeof log.poopcoinsEarned === "number"
-      ? log.poopcoinsEarned
-      : log.poopcoinTransactionHash
-      ? 1
-      : 0;
-  // Quem tem bônus de convite não pode descer abaixo da parte bloqueada
-  const poopcoinsToRemove = user.poopcoinLockedBalance
-    ? Math.min(earnedPoopcoins, getTransferablePoopcoins(user))
-    : earnedPoopcoins;
+  const poopcoinsToRemove = poopcoinsPerdidos(user, log);
 
   const logRef = doc(db, "poop_logs", log.id);
   const userRef = doc(db, "users", user.uid);
@@ -467,7 +485,7 @@ export async function editUserPoopLog(
   if (!log.id) throw new Error("ID do registro inválido.");
   if (log.userId !== user.uid) throw new Error("Você só pode editar seus próprios registros.");
 
-  const hourlyRate = user.hourlyRate || (user.salary ? user.salary / 176 : 20);
+  const hourlyRate = taxaDaCorrecao(user);
   const newDurationSeconds = Math.max(1, Math.min(10800, Math.trunc(updates.durationSeconds)));
   const newEarnedAmount = Number(((newDurationSeconds / 3600) * hourlyRate).toFixed(2));
   const oldEarnedAmount = typeof log.earnedAmount === "number" ? log.earnedAmount : 0;
