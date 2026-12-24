@@ -425,6 +425,19 @@ service cloud.firestore {
       allow delete: if isOwner(userId);
     }
 
+    // FOTOS DO PERFIL
+    // Em texto, porque o Cloud Storage só funciona no plano pago
+    match /user_photos/{userId} {
+      allow get: if isOwner(userId) || isActiveAccount();
+      allow create, update: if isOwner(userId)
+        && request.resource.data.keys().hasOnly(["foto", "versao"])
+        && request.resource.data.foto is string
+        && request.resource.data.foto.size() <= 100000
+        && request.resource.data.foto.matches("data:image/jpeg;base64,[A-Za-z0-9+/=]+")
+        && request.resource.data.versao is int;
+      allow delete: if isOwner(userId);
+    }
+
     // LOGS DE AUDITORIA (ADMIN)
     match /admin_audit_logs/{auditLogId} {
       allow create: if isAdmin();

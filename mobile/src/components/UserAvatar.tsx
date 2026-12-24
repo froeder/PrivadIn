@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { StyleSheet, View, Text, Image } from "react-native";
+import { useFoto } from "../hooks/useFoto";
+import { ehFotoPerdida, ehReferenciaDeFoto } from "../services/fotoService";
 
 interface UserAvatarProps {
   avatar?: string | null;
@@ -28,6 +30,9 @@ export default function UserAvatar({
   fontFamily,
 }: UserAvatarProps) {
   const [imageError, setImageError] = useState(false);
+  const foto = useFoto(avatar);
+  // Sem a imagem, estes dois mostram a inicial, e não o endereço
+  const semTexto = ehReferenciaDeFoto(avatar) || ehFotoPerdida(avatar);
 
   // Reset error state whenever the avatar URL changes so the new image gets a fresh attempt
   useEffect(() => {
@@ -35,8 +40,8 @@ export default function UserAvatar({
   }, [avatar]);
 
   // Convert dicebear svg to png if necessary for native image rendering
-  let resolvedAvatarUri: string | null = null;
-  if (avatar && typeof avatar === "string" && avatar.trim().length > 0) {
+  let resolvedAvatarUri: string | null = foto;
+  if (!semTexto && avatar && typeof avatar === "string" && avatar.trim().length > 0) {
     let uri = avatar.trim();
     if (uri.includes("api.dicebear.com") && uri.includes("/svg")) {
       uri = uri.replace("/svg", "/png");
@@ -52,7 +57,11 @@ export default function UserAvatar({
   const displayBadge =
     badge && typeof badge === "string" && badge.trim().length > 0 ? badge.trim() : null;
   const isEmojiOrTextAvatar = Boolean(
-    avatar && typeof avatar === "string" && !resolvedAvatarUri && avatar.trim().length > 0
+    !semTexto &&
+      avatar &&
+      typeof avatar === "string" &&
+      !resolvedAvatarUri &&
+      avatar.trim().length > 0
   );
   const displayText =
     displayBadge || (isEmojiOrTextAvatar ? (avatar as string).trim() : initialLetter);

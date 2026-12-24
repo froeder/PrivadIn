@@ -16,7 +16,8 @@ import { formatNumber } from "../../utils/format";
 import { Botao, BotaoIcone, MensagemErro, Texto } from "../ui";
 
 const LADO = 256;
-const LADO_FINAL_PX = 640;
+/** O maior avatar do app tem 84 pontos: 256 pixels bastam, e a foto cabe no Firestore */
+const LADO_FINAL_PX = 256;
 const ZOOM_MAXIMO = 3;
 const PASSO_ZOOM = 0.25;
 const PASSO_MOVER = 16;
@@ -31,7 +32,7 @@ interface RecorteProps {
   foto: FotoEscolhida;
   ocupado: boolean;
   erro: string | null;
-  /** Recebe uma função que gera a foto recortada, para o erro dela cair no mesmo lugar */
+  /** Recebe uma função que gera a foto em base64, para o erro dela cair no mesmo lugar */
   onSalvar: (gerar: () => Promise<string>) => void;
   onCancelar: () => void;
 }
@@ -106,18 +107,15 @@ export default function Recorte({ foto, ocupado, erro, onSalvar, onCancelar }: R
         Platform.OS === "android" ? LADO_FINAL_PX : Math.round(LADO_FINAL_PX / PixelRatio.get());
       return await captureRef(quadro.current, {
         format: "jpg",
-        quality: 0.88,
-        result: "tmpfile",
+        quality: 0.8,
+        result: "base64",
         width: lado,
         height: lado,
       });
     } catch (err) {
       console.warn("Recorte da foto:", err);
-      // Sem ajuste, a foto inteira aparece igual ao recorte
-      if (zoom === 1 && posicao.x === 0 && posicao.y === 0) return foto.uri;
-      setZoom(1);
-      setPosicao({ x: 0, y: 0 });
-      throw new Error("Este aparelho não conseguiu recortar. Toque de novo para salvar a foto inteira.");
+      // A foto inteira não cabe no Firestore, então sem recorte não há o que salvar
+      throw new Error("Este aparelho não conseguiu recortar a foto. Tente outra ou use um emoji.");
     }
   };
 
