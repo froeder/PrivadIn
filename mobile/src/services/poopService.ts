@@ -15,8 +15,7 @@ import {
   writeBatch,
   deleteDoc,
 } from "firebase/firestore";
-import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage";
-import { db, app } from "./firebase";
+import { db } from "./firebase";
 import { AppUser, PoopLog, WorkSchedule, BonusTimeRange, PoopLocation } from "../types";
 import { mintPoopcoinsForLog, getTransferablePoopcoins } from "./poopcoinService";
 import { avisarPontos } from "./pushService";
@@ -334,40 +333,6 @@ export async function updateUserProfileCustomization(
   if (data.bio !== undefined) updates.bio = data.bio.trim();
 
   await updateDoc(doc(db, "users", userId), updates);
-}
-
-/**
- * Faz upload de uma foto local (URI) para o Firebase Storage
- * no caminho avatars/{userId}/avatar.jpg e salva a URL pública no Firestore.
- *
- * Usa XMLHttpRequest para ler o arquivo local como Blob porque o
- * fetch(localUri).blob() não funciona de forma confiável no React Native/Expo.
- * Esta é a abordagem recomendada pela documentação oficial do Expo + Firebase.
- */
-export async function uploadUserAvatarPhoto(
-  userId: string,
-  localUri: string
-): Promise<string> {
-  const storage = getStorage(app);
-  const avatarRef = storageRef(storage, `avatars/${userId}/avatar.jpg`);
-
-  // Lê o arquivo local como Blob via XMLHttpRequest (único método confiável no RN/Expo)
-  const blob = await new Promise<Blob>((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("GET", localUri);
-    xhr.responseType = "blob";
-    xhr.onload = () => resolve(xhr.response as Blob);
-    xhr.onerror = () => reject(new Error("Falha ao ler o arquivo de imagem local."));
-    xhr.send();
-  });
-
-  await uploadBytes(avatarRef, blob, { contentType: "image/jpeg" });
-  const downloadUrl = await getDownloadURL(avatarRef);
-
-  // Persiste a URL no Firestore
-  await updateDoc(doc(db, "users", userId), { avatar: downloadUrl });
-
-  return downloadUrl;
 }
 
 export async function updateUserWorkSchedule(

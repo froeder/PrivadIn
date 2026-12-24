@@ -388,7 +388,7 @@ Abaixo, um índice em lista no lugar das cinco abas, com o estado de cada área 
 Cada área abre em uma página sobre o índice, que continua na mesma posição. Voltar com mudanças não salvas pede confirmação.
 
 - **Louça**: as sete cores antigas viram as sete louças. O valor gravado em `themeColor` não muda; a conversão fica em `src/utils/loucas.ts`. Quem nunca escolheu fica com a telha. Na página Identidade, a parede muda antes de salvar.
-- **Foto**: a pessoa arrasta e aproxima, e o que aparece no quadro é o que é salvo. Antes o recorte era ignorado e ia a foto inteira. Se o aparelho não conseguir recortar, o próximo toque salva a foto inteira.
+- **Foto**: a pessoa arrasta e aproxima, e o que aparece no quadro é o que é salvo. Antes o recorte era ignorado e ia a foto inteira. Ela é salva com 256 pixels de lado, em texto, no Firestore (`user_photos`), porque o projeto não tem Cloud Storage. Se o aparelho não conseguir recortar, a página pede outra foto ou um emoji. Quem tinha foto no Storage vê a inicial do nome e, em Identidade, o pedido para escolher de novo.
 - **Jornada**: horário inválido e duração fora de 1 a 180 minutos aparecem no campo, em vez de virar 10 minutos sem aviso.
 - **Saíram do Perfil**: a carteira, que repetia Moedas, e a etiqueta de ambiente, que agora só aparece em desenvolvimento, dentro de Sobre o app.
 

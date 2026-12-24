@@ -6,7 +6,8 @@ import { useEnvio } from "../../hooks/useEnvio";
 import { useTheme } from "../../hooks/useTheme";
 import { ESPACO, FONTE, LINHA, RAIO, TOQUE_MINIMO } from "../../theme";
 import type { AppUser } from "../../types";
-import { updateUserProfileCustomization, uploadUserAvatarPhoto } from "../../services/poopService";
+import { ehFotoPerdida, removerFoto as apagarFoto, salvarFoto as enviarFoto } from "../../services/fotoService";
+import { updateUserProfileCustomization } from "../../services/poopService";
 import { LOUCAS, loucaDe } from "../../utils/loucas";
 import UserAvatar from "../UserAvatar";
 import { Botao, Campo, Folheto, MensagemErro, Texto } from "../ui";
@@ -20,6 +21,7 @@ const EMOJI_SEM_FOTO = "🚽";
 const ABRIR_CONFIGURACOES = "Abrir configurações";
 
 const ehFoto = (avatar?: string) => /^(https?:|data:)/.test(avatar ?? "");
+const FOTO_PERDIDA = "Sua foto antiga não está mais disponível. Escolha a foto de novo.";
 
 export interface FormularioProps {
   user: AppUser;
@@ -49,13 +51,16 @@ export default function Identidade({
   const emojiAtual = ehFoto(user.avatar) ? "" : (user.avatar ?? "").trim();
   const [apelido, setApelido] = useState(nomeAtual);
   const [frase, setFrase] = useState(user.bio ?? "");
-  const [foto, setFoto] = useState(ehFoto(user.avatar) ? user.avatar : undefined);
+  const perdeuFoto = ehFotoPerdida(user.avatar);
+  const [foto, setFoto] = useState(ehFoto(user.avatar) && !perdeuFoto ? user.avatar : undefined);
   const [emoji, setEmoji] = useState(emojiAtual);
   const [semApelido, setSemApelido] = useState(false);
 
   const [folheto, setFolheto] = useState<"recorte" | "remover" | null>(null);
   const [escolhida, setEscolhida] = useState<FotoEscolhida | null>(null);
-  const [recadoFoto, setRecadoFoto] = useState<{ texto: string; permissao?: boolean } | null>(null);
+  const [recadoFoto, setRecadoFoto] = useState<{ texto: string; permissao?: boolean } | null>(
+    perdeuFoto ? { texto: FOTO_PERDIDA } : null
+  );
   const envio = useEnvio();
   const envioFoto = useEnvio();
 
@@ -96,11 +101,10 @@ export default function Identidade({
   };
 
   const salvarFoto = async (gerar: () => Promise<string>) => {
-    const deu = await envioFoto.enviar(async () => {
-      const url = await uploadUserAvatarPhoto(user.uid, await gerar());
-      // O endereço pode ser o mesmo da foto anterior, que ainda está em cache
-      setFoto(`${url}${url.includes("?") ? "&" : "?"}_t=${Date.now()}`);
-    }, "A foto não foi salva. Confira a conexão e tente de novo.");
+    const deu = await envioFoto.enviar(
+      async () => setFoto(await enviarFoto(user.uid, await gerar())),
+      "A foto não foi salva. Confira a conexão e tente de novo."
+    );
     if (!deu) return;
     setFolheto(null);
     setRecadoFoto({ texto: "Foto salva." });
@@ -110,7 +114,7 @@ export default function Identidade({
   const removerFoto = async () => {
     const novo = emoji || EMOJI_SEM_FOTO;
     const deu = await envioFoto.enviar(
-      () => updateUserProfileCustomization(user.uid, { avatar: novo }),
+      () => apagarFoto(user.uid, novo),
       "A foto continua no perfil. Confira a conexão e tente de novo."
     );
     if (!deu) return;

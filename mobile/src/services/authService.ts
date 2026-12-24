@@ -480,7 +480,7 @@ export async function signOutUser() {
  * - Registros e histórico de cagadas (poop_logs)
  * - Postagens no Cuiter (cuiter_posts)
  * - Vínculos em grupos/ligas (remove de memberIds ou exclui se for dono único)
- * - Dados privados (user_private) e aparelhos que recebem avisos (push_tokens)
+ * - Dados privados (user_private), foto (user_photos) e aparelhos que recebem avisos (push_tokens)
  * - Perfil do usuário (users/{uid})
  * - Conta no Firebase Authentication (deleteUser)
  *
@@ -571,9 +571,11 @@ export async function deleteCurrentUserAccount(password?: string): Promise<void>
   } catch (err) {
     console.warn("Aviso ao excluir user_private:", err);
   }
-  await deleteDoc(doc(db, "push_tokens", uid)).catch((err) =>
-    console.warn("Aviso ao excluir push_tokens:", err)
-  );
+  for (const colecao of ["push_tokens", "user_photos"]) {
+    await deleteDoc(doc(db, colecao, uid)).catch((err) =>
+      console.warn(`Aviso ao excluir ${colecao}:`, err)
+    );
+  }
 
   // e) Exclui o documento principal do perfil (users/{uid})
   try {
